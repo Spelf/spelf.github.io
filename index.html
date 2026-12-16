@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>Legislative Office — 500-Day Term</title>
+<title>Legislative Office — Four-Session Term</title>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -51,7 +51,7 @@
   .ctl-label{display:flex;justify-content:space-between;font-size:10px;letter-spacing:2px;color:#bbb;margin-bottom:4px;}
   .termtrack{position:relative;height:10px;background:#4a463d;border:1px solid #6b6355;}
   .termtrack i{display:block;height:100%;width:0;background:#c0503f;transition:width .4s ease;}
-  .termtrack::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0,transparent calc(20% - 1px),#f6f1e255 calc(20% - 1px),#f6f1e255 20%);pointer-events:none;}
+  .termtrack::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0,transparent calc(25% - 1px),#f6f1e255 calc(25% - 1px),#f6f1e255 25%);pointer-events:none;}
   .controlbar .hint{font-size:10px;color:#bbb;margin-top:5px;}  .bp-floor{background:repeating-linear-gradient(90deg,#a39c86 0,#a39c86 78px,#968f79 79px,#a39c86 80px);padding:6px 16px 14px;}
   .bp-row{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:14px;}
   @media (max-width:880px){.bp-row{grid-template-columns:repeat(2,1fr);}}
@@ -289,8 +289,58 @@
     #sidebar{padding:10px 10px 90px;min-height:calc(100vh - 98px);}
     #result-modal{padding:14px;}
   }
+
+  /* ===== End-of-term dread (peripheral only; never intercepts clicks) ===== */
+  /* --dread (0..1) is set by updateDread(): time-to-term-end x how unpopular you are. --dread-period is the heartbeat length. */
+  #dread{position:fixed;inset:0;pointer-events:none;z-index:40;opacity:0;transition:opacity 1.5s ease;--dread:0;--dread-period:2.6s;}
+  #dread.on{opacity:1;}
+  #dread.flick{filter:brightness(1.7);}
+  .dread-vignette,.dread-edge,.dread-creep{position:absolute;inset:0;}
+  .dread-vignette{
+    background:radial-gradient(ellipse at center, transparent calc(80% - var(--dread) * 42%), rgba(40,0,0,calc(var(--dread) * .62)) 100%);
+    animation:dreadBeat var(--dread-period) ease-in-out infinite;}
+  .dread-edge{
+    box-shadow:inset 0 0 calc(30px + var(--dread) * 150px) calc(var(--dread) * 20px) rgba(130,12,12,calc(var(--dread) * .5));
+    animation:dreadBeat var(--dread-period) ease-in-out infinite;animation-delay:calc(var(--dread-period) * .08);}
+  .dread-creep{
+    background:
+      radial-gradient(circle at 0% 0%,   rgba(20,0,0,calc(var(--dread) * .75)) 0, transparent calc(14% + var(--dread) * 26%)),
+      radial-gradient(circle at 100% 0%, rgba(20,0,0,calc(var(--dread) * .75)) 0, transparent calc(14% + var(--dread) * 26%)),
+      radial-gradient(circle at 0% 100%, rgba(20,0,0,calc(var(--dread) * .75)) 0, transparent calc(14% + var(--dread) * 26%)),
+      radial-gradient(circle at 100% 100%, rgba(20,0,0,calc(var(--dread) * .75)) 0, transparent calc(14% + var(--dread) * 26%));
+    animation:dreadCreep calc(var(--dread-period) * 3.2) ease-in-out infinite;}
+  @keyframes dreadBeat{ /* a double "lub-dub" beat, then rest */
+    0%,100%{opacity:.62;} 9%{opacity:1;} 17%{opacity:.7;} 27%{opacity:.95;} 40%{opacity:.62;}}
+  @keyframes dreadCreep{0%,100%{transform:scale(1);opacity:.75;} 50%{transform:scale(1.06);opacity:1;}}
+  @media (prefers-reduced-motion: reduce){
+    .dread-vignette,.dread-edge,.dread-creep{animation:none;}
+    #dread.flick{filter:none;}
+  }
+  .agencyrow{display:flex;align-items:center;gap:8px;font-size:10px;margin:0 0 8px;padding-bottom:6px;border-bottom:1px dashed #8a7650;}
+  .agencyrow .ag-track{flex:1;height:7px;background:#d8cfb6;border:1px solid #8a7650;}
+  .agencyrow .ag-track i{display:block;height:100%;width:0;background:#6d6a8f;transition:width .4s ease;}
+  #off-overlay{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;z-index:55;padding:12px;}
+  #off-overlay.show{display:flex;}
+  #off-modal{background:var(--paper);border:3px solid var(--ink);max-width:660px;width:100%;max-height:92vh;overflow:auto;padding:18px 22px;}
+  .off-h{font-family:'Special Elite',monospace;font-size:20px;letter-spacing:1px;margin:0 0 2px;text-align:center;}
+  .off-sub{text-align:center;font-size:11px;color:#6b6355;margin-bottom:10px;}
+  .off-track{display:block;width:100%;text-align:left;margin:7px 0;padding:9px 12px;white-space:normal;}
+  .off-track b{font-size:13px;}
+  .off-track span{display:block;font-size:11px;font-weight:400;margin-top:3px;line-height:1.4;}
+  .off-result{font-size:12px;line-height:1.5;margin:10px 0;}
+  .off-result table{width:100%;border-collapse:collapse;font-size:11px;margin-top:6px;}
+  .off-result td{padding:4px 6px;border-top:1px solid #8a765055;}
+  .seat .pop.hic{color:#fff;background:var(--stamp-red);border-color:var(--stamp-red);animation:hicfloat 1.9s ease-out forwards;}
+  @keyframes hicfloat{0%{opacity:0;transform:translateY(8px);}10%{opacity:1;transform:translateX(-3px);}20%{transform:translateX(3px);}30%{transform:translateX(-2px);}40%{transform:translateX(0);}75%{opacity:1;}100%{opacity:0;transform:translateY(-12px);}}
+  .setbacks{font-size:11px;margin:6px 0 0;color:#5a5240;}
+  .setbacks b{color:var(--stamp-red);}
+  .rs-post{margin-top:10px;padding:8px 10px;border:1px solid var(--stamp-red);background:var(--stamp-red-dim);font-size:12px;line-height:1.5;}
+  .rs-post-h{font-family:'Special Elite',monospace;letter-spacing:2px;font-size:11px;color:var(--stamp-red);margin-bottom:3px;}
+  .rs-post-by{font-size:11px;color:#5a5240;margin-top:3px;}
+  .rs-post ul{margin:5px 0 0 16px;padding:0;}
 </style>
 </head>
+
 
 
 <body data-tab="office">
@@ -306,14 +356,14 @@
   <section id="stage">
     <div id="approval-row">
       <div class="bubblewrap">
-        <div class="bubble" id="conbubble" title="Majority at Day 500 wins the term. Below 15% is an immediate loss.">
+        <div class="bubble" id="conbubble" title="Majority at the election (end of Year 4) wins the term. Below 15% is an immediate loss.">
           <div class="b-fill" id="confill"></div>
           <div class="b-tick" style="bottom:50%"></div>
           <div class="b-tick b-tick-red" style="bottom:15%"></div>
           <div class="b-val" id="conval">60%</div>
         </div>
         <div class="b-label">Constituent Approval</div>
-        <div class="b-note">Win: majority at Day 500 · Lose: below 15%</div>
+        <div class="b-note">Win: majority at the election · Lose: below 15%</div>
       </div>
       <div class="b-status"><span id="statusline">TERM IN PROGRESS</span></div>
       <div class="bubblewrap">
@@ -331,16 +381,17 @@
     </div>
 
     <div class="controlbar">
-      <div class="wallcal" id="daystamp" title="Current day of the 500-day term">
+      <div class="wallcal" id="daystamp" title="Legislative day within the current session (weekends do not count)">
         <div class="wc-top"><span></span><span></span></div>
         <div class="wc-num" id="daynum">1</div>
-        <div class="wc-of">OF 500</div>
+        <div class="wc-of" id="wcof">OF 82 · YR 1</div>
       </div>
       <div class="ctl-mid">
-        <div class="ctl-label"><span>TERM PROGRESS</span><span id="termpct">0%</span></div>
+        <div class="ctl-label"><span id="termlabel">TERM PROGRESS</span><span id="termpct">0%</span></div>
         <div class="termtrack" title="Term progress"><i id="termfill"></i></div>
         <div class="hint" id="advancehint">Advance the clock whenever you're ready.</div>
       </div>
+      <button class="gold" id="workbtn" style="display:none" onclick="advanceDay(true)" title="Output +30% today, but everyone working loses extra morale">Work the Weekend</button>
       <button class="primary" id="advancebtn" onclick="advanceDay()">Advance Day →</button>
     </div>
   </section>
@@ -349,7 +400,7 @@
   <aside id="sidebar">
     <div class="panel">
       <div class="ptitle"><span>Situations</span><span id="propstate">—</span></div>
-      <div class="pbody" id="proposalpanel"></div>
+      <div class="pbody"><div class="agencyrow" title="How the executive branch regards your office. Raised by Grovel in the Off Session. Its effects are not designed yet."><span>Agency Reputation</span><span class="ag-track"><i id="agencyfill"></i></span><b id="agencyval">40</b></div><div id="proposalpanel"></div></div>
     </div>
 
     <div class="panel draftpanel">
@@ -369,6 +420,17 @@
   </aside>
 
 </div>
+<!-- End-of-term dread: peripheral effects that creep in over the last ~30 days (see updateDread) -->
+<div id="dread" aria-hidden="true">
+  <div class="dread-creep"></div>
+  <div class="dread-vignette"></div>
+  <div class="dread-edge"></div>
+</div>
+
+<div id="off-overlay">
+  <div id="off-modal"><div id="off-body"></div></div>
+</div>
+
 <div id="result-overlay">
   <div id="result-modal">
     <div id="result-body"></div>
@@ -462,6 +524,154 @@ function advisoryFor(t){
 }
 const PASS_CHANCE_BASE = { 'BR':80, 'BL':55, 'TR':45, 'TL':20 }; // Viability-Support quadrant codes
 
+/* ================= CALENDAR + OFF SESSION (second design session; all numbers are placeholders) ================= */
+const SESSIONS = 4, SESSION_CAL = 115, TERM_DAYS = SESSIONS*SESSION_CAL, WEEK_OFFSET = 3; // 115 calendar days = 82 legislative + 33 weekend
+const DURATION_SCALE = 0.45;       // policy duration (15 + impact*12) rescaled for 82-day sessions
+const PROPOSAL_DEADLINE = 14;      // legislative days (was 20 on the 500-day clock)
+const WEEKEND_REST = 8, WEEKEND_WORK_MULT = 1.3, WEEKEND_WORK_MORALE = 6;
+const WEEKDAYS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+function calOf(day){
+  const idx = Math.max(0, day-1);
+  const session = Math.min(SESSIONS, Math.floor(idx/SESSION_CAL)+1);
+  const p = Math.min(idx - (session-1)*SESSION_CAL, SESSION_CAL-1);
+  const wd = (p + WEEK_OFFSET) % 7;
+  let leg = 0; for(let i=0;i<=p;i++){ if(((i+WEEK_OFFSET)%7) < 5) leg++; }
+  return {session, p, wd, weekend: wd>=5, dayInSession:p+1, legDay:leg, weekday:WEEKDAYS[wd]};
+}
+function logTag(){ const c = calOf(state.day); return 'Y'+c.session+'·D'+c.dayInSession; }
+const PRACTICE_BASE = 5, SKELETON_LOYALTY = 8, SKELETON_MORALE = 15, SKELETON_BUFF_DAYS = 15, SKELETON_DRAIN_MULT = 0.6;
+const TOUR_CON = 8, GOLF_COL = 8, GROVEL_REP = 15;
+const OFF_TRACKS = [
+  {id:'skeleton', name:'Skeleton Crew', blurb:`Send most of the office home. Staff Loyalty rises, everyone returns rested (+${SKELETON_MORALE} morale), and for the first ${SKELETON_BUFF_DAYS} legislative days of next session drafting drains morale ${Math.round((1-SKELETON_DRAIN_MULT)*100)}% slower.`},
+  {id:'practice', name:'Practice & Brainstorming', blurb:`The whole office grinds on craft all recess: every staffer gains skill (Eager and Stubborn still apply). The only deliberate skill lever besides learning from resolved drafts.`},
+  {id:'tour',     name:'Tour the District', blurb:`Town halls and ribbon-cuttings. Constituent Approval +${TOUR_CON}.`},
+  {id:'golf',     name:'Golf Fundraiser Circuit', blurb:`Glad-handing the caucus. Colleague Approval +${GOLF_COL}.`},
+  {id:'grovel',   name:'Grovel', blurb:`Pay calls on the executive branch and eat some crow. Agency Reputation +${GROVEL_REP}.`},
+];
+function gradeOf(v){ return v>=90?'A':v>=75?'B':v>=60?'C':v>=45?'D':v>=30?'E':'F'; }
+// The Chief of Staff produces every other staffer's Loyalty read. The read is fixed until the true value moves; accuracy scales with the CoS's skill.
+// (Corrupt-CoS bias is not built yet.)
+function refreshReads(){
+  const cos = staffByDim('vision');
+  state.staff.forEach(s=>{
+    if(s.vacant || !cos || cos.vacant || s===cos){ s.read = null; return; }
+    if(!s.read || Math.abs(s.loyalty - s.read.atTrue) >= 8){
+      const noise = (Math.random()*2-1) * (4 + (100-cos.skill)*0.25);
+      s.read = {grade: gradeOf(s.loyalty + noise), atTrue: s.loyalty};
+    }
+  });
+}
+function loyaltyTick(){
+  state.staff.forEach(s=>{
+    if(s.vacant) return;
+    if(s.morale>=70) s.loyalty = clamp(s.loyalty+0.08,0,100);
+    else if(s.morale<30) s.loyalty = clamp(s.loyalty-0.10,0,100);
+  });
+}
+function loyaltySpan(s){
+  if(s.vacant) return '';
+  const cos = staffByDim('vision');
+  if(s===cos) return '';
+  const g = s.read ? s.read.grade + '?' : '?';
+  return `<span title="Loyalty: the Chief of Staff's read. It is an estimate and may be off.">Loyalty <b><i>${g}</i></b></span>`;
+}
+function beginOffSession(year){
+  state.offSession = {year};
+  document.getElementById('off-body').innerHTML = `
+    <h2 class="off-h">OFF SESSION</h2>
+    <div class="off-sub">Recess after Year ${year} of ${SESSIONS}. Choose ONE way to spend it; the other four are lost.<br>Con ${state.con}% · Col ${state.col}% · Agency Rep ${state.agencyRep}</div>
+    ${OFF_TRACKS.map(t=>`<button class="off-track" onclick="chooseOffTrack('${t.id}')"><b>${t.name}</b><span>${t.blurb}</span></button>`).join('')}`;
+  document.getElementById('off-overlay').classList.add('show');
+  log(`Session ${year} adjourns. The Off Session begins.`,'info');
+}
+function chooseOffTrack(id){
+  if(!state.offSession) return;
+  const year = state.offSession.year;
+  const staff = state.staff.filter(s=>!s.vacant);
+  let notes = [], table = '';
+  if(id==='skeleton'){
+    staff.forEach(s=>{ s.loyalty = clamp(s.loyalty+SKELETON_LOYALTY,0,100); s.morale = clamp(s.morale+SKELETON_MORALE,0,100); });
+    state.moraleBuffDays = SKELETON_BUFF_DAYS;
+    notes.push('The office comes back rested and closer-knit. Loyalty reads will update as the Chief of Staff notices.');
+  } else if(id==='practice'){
+    const rows = staff.map(s=>{
+      const before = skillTier(s.skill);
+      const g = applySkillGain(s, PRACTICE_BASE);
+      const lab = growthLabel(g), now = skillTier(s.skill);
+      return `<tr><td><b>${s.name}</b> <span class="staffrole">${s.roleTitle}</span></td><td><span class="pips p${lab.pips}">${lab.pips?'▲'.repeat(lab.pips):'–'}</span> ${lab.text}${now!==before?` <span class="tierup">★ Now ${now}</span>`:''}</td></tr>`;
+    }).join('');
+    table = `<table>${rows}</table>`;
+    notes.push('A long recess of drills, mock hearings and whiteboards.');
+  } else if(id==='tour'){
+    state.con = clamp(state.con+TOUR_CON,0,100); notes.push(`Constituent Approval +${TOUR_CON}.`);
+  } else if(id==='golf'){
+    state.col = clamp(state.col+GOLF_COL,0,100); notes.push(`Colleague Approval +${GOLF_COL}.`);
+  } else if(id==='grovel'){
+    state.agencyRep = clamp(state.agencyRep+GROVEL_REP,0,100); notes.push(`Agency Reputation +${GROVEL_REP}.`);
+  }
+  if(year===2){
+    state.policies.forEach(p=>{ p.attempts = 0; });
+    notes.push('<b>Mid-term reset:</b> every policy\'s retry counter is back to zero. Past failures no longer compound for the final two years.');
+  }
+  const t = OFF_TRACKS.find(x=>x.id===id);
+  log(`Off Session: ${t.name}. ${notes.join(' ').replace(/<[^>]+>/g,'')}`,'pass');
+  document.getElementById('off-body').innerHTML = `
+    <h2 class="off-h">${t.name.toUpperCase()}</h2>
+    <div class="off-sub">Recess after Year ${year}</div>
+    <div class="off-result">${notes.map(n=>`<div>${n}</div>`).join('')}${table}</div>
+    <div style="text-align:center;margin-top:12px;"><button class="primary" onclick="closeOffSession()">Begin Year ${year+1} →</button></div>`;
+  render();
+}
+function closeOffSession(){
+  state.offSession = null;
+  document.getElementById('off-overlay').classList.remove('show');
+  log(`Session ${calOf(state.day).session} convenes.`,'info');
+  render();
+}
+
+/* ================= HICCUPS (random drafting setbacks; placeholder numbers, percent per working day) ================= */
+// A hiccup zeroes that staffer's output for the day (they still count as attended, and lose no morale).
+// Three sources: ordinary bad luck (baseline), a very low skill (bungling), a very low morale (exhaustion),
+// and low TRUE Loyalty (the signal). The loyalty source is the largest, so a disloyal staffer hiccups more than a merely
+// weak or tired one. Luck and loyalty share the same flavour lines, so a single hiccup never says why.
+const HIC_BASE = 3;
+function hiccupParts(s){
+  return {
+    luck:    HIC_BASE,
+    skill:   s.skill < 40  ? Math.min(4, (40 - s.skill) * 0.10) : 0,
+    morale:  s.morale < 25 ? Math.min(3, (25 - s.morale) * 0.12) : 0,
+    loyalty: Math.max(0, 60 - s.loyalty) * 0.25,
+  };
+}
+const HIC_LUCK = {
+  vision:    n=>[`A stakeholder never returned ${n}'s call.`, `${n}'s sit-down with the caucus fell through.`, `${n} spent the day chasing a sign-off that never came.`],
+  research:  n=>[`The data ${n} requested never arrived.`, `${n}'s source at the agency went silent.`, `${n} hit a records-request dead end.`],
+  precision: n=>[`The language ${n} needed never came back.`, `${n} lost the day to a drafting-office delay.`, `A cross-reference stalled ${n}'s redline.`],
+  publicity: n=>[`${n}'s op-ed pitch got bumped.`, `The reporter ${n} was courting stopped replying.`, `${n}'s press event was rescheduled.`],
+};
+const HIC_SKILL = {
+  vision:    n=>[`${n} botched the stakeholder briefing and had to redo it.`],
+  research:  n=>[`${n} misread the data and had to start over.`],
+  precision: n=>[`${n} mangled a section of language and had to rework it.`],
+  publicity: n=>[`${n} sent the wrong talking points and spent the day cleaning up.`],
+};
+const HIC_MORALE = {
+  vision:    n=>[`${n} double-booked a call and missed a stakeholder.`],
+  research:  n=>[`${n}, exhausted, overlooked a key source.`],
+  precision: n=>[`${n} missed a redline at the end of a long, tired day.`],
+  publicity: n=>[`${n} fumbled the press-call prep, running on empty.`],
+};
+function rollHiccup(s){
+  const p = hiccupParts(s);
+  const total = p.luck + p.skill + p.morale + p.loyalty;
+  if(Math.random()*100 >= total) return null;
+  let r = Math.random()*total, cause = 'luck';
+  for(const k of ['luck','skill','morale','loyalty']){ if(r < p[k]){ cause = k; break; } r -= p[k]; }
+  const pool = cause==='skill' ? HIC_SKILL : cause==='morale' ? HIC_MORALE : HIC_LUCK; // loyalty hiccups are disguised as luck
+  const lines = pool[s.dim](s.name);
+  return lines[rnd(0, lines.length-1)];
+}
+
 /* ================= STATE ================= */
 let state = {
   day: 1, con: 60, col: 60, gameOver: false,
@@ -470,7 +680,7 @@ let state = {
     const genders = ['f','f','m','m'].sort(()=>Math.random()-0.5); // starting four: two of each
     return STAFF_DEFS.map((s,i)=>{
       const name = pickName(taken, genders[i]); taken.push(name);
-      return {...s, name, morale:70, peel:null, vacant:false, candidates:null, sprite:newSprite(NAME_GENDER[name])}; // appearance matches the name's tag
+      return {...s, name, morale:70, peel:null, vacant:false, candidates:null, loyalty:rnd(55,85), read:null, sprite:newSprite(NAME_GENDER[name])}; // appearance matches the name's tag
     });
   })(),
   policies: POLICY_DEFS.map((p,i)=>({id:'p'+i, name:p[0], impact:p[1], tier:tierOf(p[1]), status:'available', attempts:0})),
@@ -485,7 +695,12 @@ let state = {
   totalVotesCast: 0,
   idleFlavorFired: [],
   seminarUsed: false,
+  ld: 1,                 // legislative days elapsed (weekends do not count); drives proposals, decay, idle streaks
+  agencyRep: 40,         // Agency Reputation (meter only; its effects are not designed yet)
+  offSession: null,      // set while the Off Session choice is on screen
+  moraleBuffDays: 0,     // Skeleton Crew: slower morale drain for the first days of the next session
   dayContrib: {},
+  dayHiccup: {},
   lastDraftResult: null,
 };
 
@@ -493,6 +708,7 @@ let state = {
 const TRAIT_GROWTH_MULT = { eager:1.5, stubborn:0.5 };
 const TRAIT_START_OFFSET = { eager:-10, stubborn:10 };
 const SEMINAR_DAYS = 5, SEMINAR_BASE_GAIN = 8;
+const SEMINAR_ENABLED = false; // switched off: the 4x82 term is short enough, and Practice & Brainstorming covers skill growth. Code kept dormant.
 function growthMult(s){ return TRAIT_GROWTH_MULT[s.trait] || 1; }
 function applySkillGain(s, raw){
   const gain = raw * (1 - s.skill/120) * growthMult(s);
@@ -651,7 +867,7 @@ function chairSVG(width){
   </svg>`;
 }
 function dispSkill(v){ return Math.round(v); }
-function rndInit(){ return 1 + rnd(30,45); }
+function rndInit(){ return 1 + rnd(20,30); }
 function clamp(v,lo,hi){return Math.max(lo,Math.min(hi,v));}
 function rnd(min,max){return Math.floor(Math.random()*(max-min+1))+min;}
 
@@ -660,7 +876,7 @@ function startDraft(policyId){
   if(state.draft || state.gameOver) return;
   const policy = state.policies.find(p=>p.id===policyId);
   if(!policy || policy.status!=='available') return;
-  const requiredDays = 15 + policy.impact*12;
+  const requiredDays = Math.round((15 + policy.impact*12)*DURATION_SCALE);
   const LD = staffByDim('research'), CO = staffByDim('precision'), CS = staffByDim('vision'), CM = staffByDim('publicity');
   const expectedV = (LD.skill/2 + CO.skill/2) * requiredDays;
   const expectedS = (CS.skill/2 + CM.skill/2) * requiredDays;
@@ -670,7 +886,7 @@ function startDraft(policyId){
   state.draft = {
     policyId, requiredDays, daysUsed:0,
     vision:0, research:0, precision:0, publicity:0,
-    attend:{s1:0,s2:0,s3:0,s4:0},
+    attend:{s1:0,s2:0,s3:0,s4:0}, setbacks:0,
     parV: expectedV*0.35, parS: expectedS*0.35,
     ready:false
   };
@@ -723,7 +939,7 @@ function hireSelect(staffId, idx){
   const s = state.staff.find(x=>x.id===staffId);
   if(!s || !s.candidates) return;
   const pick = s.candidates[idx];
-  s.name = pick.name; s.skill = pick.skill; s.morale = 60; s.trait = pick.trait; s.sprite = pick.sprite; s.fatigue = 0;
+  s.name = pick.name; s.skill = pick.skill; s.morale = 60; s.loyalty = rnd(45,80); s.read = null; s.trait = pick.trait; s.sprite = pick.sprite; s.fatigue = 0;
   s.vacant = false; s.candidates = null;
   log(`${pick.name} hired as ${s.roleTitle} (Skill ${pick.skill}${pick.trait?', '+pick.trait:''}).`,'pass');
   render();
@@ -743,15 +959,34 @@ function peelStaff(staffId, type){
 }
 
 /* ================= TIME ENGINE ================= */
-function advanceDay(){
-  if(state.gameOver) return;
+function weekendRest(cal){
+  state.staff.forEach(s=>{
+    if(s.vacant) return;
+    s.morale = clamp(s.morale + (s.trait==='workhorse' ? WEEKEND_REST/2 : WEEKEND_REST), 0, 100);
+  });
+  if(cal.wd===5) log(`The weekend. The office rests (+${WEEKEND_REST} morale). Working through it would raise output but cost morale.`,'info');
+  finishTick();
+}
+function finishTick(){
+  state.day++;
+  checkGameEnd();
+  if(!state.gameOver && state.day<=TERM_DAYS && (state.day-1)%SESSION_CAL===0) beginOffSession((state.day-1)/SESSION_CAL);
+  render();
+}
+function advanceDay(workWeekend){
+  if(state.gameOver || state.offSession) return;
   document.getElementById('daystamp').classList.add('press');
   setTimeout(()=>document.getElementById('daystamp').classList.remove('press'),150);
   state.lastResolvedSituations = [];
   state.dayContrib = {};
+  state.dayHiccup = {};
+  const cal = calOf(state.day);
+  const weekendWork = cal.weekend && !!workWeekend && !!state.draft;
+  if(cal.weekend && !weekendWork){ weekendRest(cal); return; }
+  if(weekendWork) log(`The office works through the weekend: output +${Math.round((WEEKEND_WORK_MULT-1)*100)}%, but each worker loses ${WEEKEND_WORK_MORALE} extra morale.`,'info');
 
   const policy = state.draft ? state.policies.find(p=>p.id===state.draft.policyId) : null;
-  const drain = policy ? 2 + policy.impact*0.8 : 0;
+  const drain = (policy ? 2 + policy.impact*0.8 : 0) * (state.moraleBuffDays>0 ? SKELETON_DRAIN_MULT : 1);
   // Clash: only staffers actively working the draft today can interact
   const working = state.draft
     ? state.staff.filter(s=>!s.vacant && !s.peel && s.morale>0)
@@ -763,7 +998,7 @@ function advanceDay(){
   state.staff.forEach(s=>{
     if(s.vacant) return;
     if(s.peel){
-      if(s.peel.type==='dayoff'){ s.morale=clamp(s.morale+(s.trait==='workhorse'?8:16),0,100); s.fatigue = 0; }
+      if(s.peel.type==='dayoff'){ s.morale=clamp(s.morale+(s.trait==='workhorse'?8:16),0,100); s.fatigue = 0; s.loyalty = clamp(s.loyalty+0.2,0,100); }
       else if(s.peel.type==='timesink'){ /* effect applied on completion */ }
       s.peel.daysLeft--;
       if(s.peel.daysLeft<=0){
@@ -806,10 +1041,10 @@ function advanceDay(){
       return;
     }
     if(!state.draft){
-      if(s.trait==='loyal' && state.idleStreak>=30){
+      if(s.trait==='loyal' && state.idleStreak>=20){
         // loyal staff sour when the office does nothing: no rest, and morale bleeds
         s.morale = clamp(s.morale-2,0,100);
-        if(state.idleStreak>=60 && s.morale<=0) quitters.push([s,'restless after months with nothing on the agenda.']);
+        if(state.idleStreak>=40 && s.morale<=0) quitters.push([s,'restless after months with nothing on the agenda.']);
         return;
       }
       s.morale = clamp(s.morale+(s.trait==='workhorse'?4:8),0,100); // idle time counts as passive rest, no explicit Day Off needed
@@ -820,6 +1055,14 @@ function advanceDay(){
       log(`${s.name} is benched, recovering (+3 morale).`,'info');
       return;
     }
+    const hic = rollHiccup(s);
+    if(hic){
+      state.draft.attend[s.id]++;
+      state.draft.setbacks++;
+      state.dayHiccup[s.id] = true;
+      state.lastResolvedSituations.push({text:hic, good:false}); // Situations card only; gone after the next tick. Deliberately NOT in the memo.
+      return;
+    }
     const effMorale = s.trait==='cautious' ? Math.max(s.morale,40) : s.morale;
     let contribution = s.skill * (effMorale/100) / 2;
     if(s.trait==='cautious' && policy && policy.impact>=7) contribution *= 0.9;
@@ -827,11 +1070,13 @@ function advanceDay(){
     if(s.trait==='temperamental') contribution *= (0.7 + Math.random()*0.6);
     if(s.trait==='obsessive') contribution *= 1.1;
     if(s.trait==='charismatic' && (s.dim==='vision'||s.dim==='publicity')) contribution *= 1.15;
+    if(weekendWork) contribution *= WEEKEND_WORK_MULT;
     contribution = Math.round(contribution);
     state.draft[s.dim] += contribution;
     state.draft.attend[s.id]++;
     state.dayContrib[s.id] = contribution;
     s.morale = clamp(s.morale - drain*(s.trait==='workhorse'?0.7:1),0,100);
+    if(weekendWork) s.morale = clamp(s.morale - WEEKEND_WORK_MORALE,0,100);
     if(s.morale<=0) log(`${s.name} hits the wall — pencils down, benched until rested.`,'fail');
   });
 
@@ -880,27 +1125,27 @@ function advanceDay(){
     }
   }
 
-  if(state.proposal && state.day >= state.proposal.deadline){
+  if(state.proposal && state.ld >= state.proposal.deadline){
     expireProposal();
   }
 
-  if(!state.proposal && state.day>=state.nextProposalDay){
+  if(!state.proposal && state.ld>=state.nextProposalDay){
     spawnProposal();
   }
 
   if(!state.draft){ state.idleStreak++; } else { state.idleStreak = 0; }
 
-  const decayRate = state.idleStreak>=90 ? 3 : state.idleStreak>=45 ? 2 : 1;
-  state.decayCounter += decayRate;
+  const decayRate = state.idleStreak>=60 ? 3 : state.idleStreak>=30 ? 2 : 1;
+  if(!cal.weekend) state.decayCounter += decayRate;
   if(state.decayCounter>=10){
     state.con = clamp(state.con-1,0,100);
     state.decayCounter = 0;
   }
 
   const idleBeats = [
-    {days:45, text:'It has been weeks since the office moved on anything. Constituent calls are piling up — but in the cloakroom, colleagues seem perfectly content with the quiet. Public patience is now eroding faster.'},
-    {days:90, text:'Nearly three months with nothing introduced. The drift is accelerating — reacting to other offices\' bills isn\'t the same as doing the job.'},
-    {days:250, text:'Half a term of near-total inaction. Word around Albany is you\'re "easy to work with." Word back home is different, and it\'s getting worse quickly.'},
+    {days:30, text:'It has been weeks since the office moved on anything. Constituent calls are piling up — but in the cloakroom, colleagues seem perfectly content with the quiet. Public patience is now eroding faster.'},
+    {days:60, text:'Nearly three months with nothing introduced. The drift is accelerating — reacting to other offices\' bills isn\'t the same as doing the job.'},
+    {days:165, text:'Half a term of near-total inaction. Word around Albany is you\'re "easy to work with." Word back home is different, and it\'s getting worse quickly.'},
   ];
   idleBeats.forEach(b=>{
     if(state.idleStreak>=b.days && !state.idleFlavorFired.includes(b.days)){
@@ -909,22 +1154,21 @@ function advanceDay(){
     }
   });
 
+  if(!cal.weekend){ state.ld++; if(state.moraleBuffDays>0) state.moraleBuffDays--; loyaltyTick(); }
   checkComeback();
-  state.day++;
-  checkGameEnd();
-  render();
+  finishTick();
 }
 
 function spawnProposal(){
   const name = EXTERNAL_BILL_NAMES[rnd(0,EXTERNAL_BILL_NAMES.length-1)];
-  state.proposal = { name, popular: Math.random()<0.5, impact: rnd(2,9), researched:false, assessedPopular:null, deadline: state.day+20 };
-  log(`A proposal arrives from another office: "${name}". Must be resolved within 20 days.`,'info');
+  state.proposal = { name, popular: Math.random()<0.5, impact: rnd(2,9), researched:false, assessedPopular:null, deadline: state.ld+PROPOSAL_DEADLINE };
+  log(`A proposal arrives from another office: "${name}". Must be resolved within ${PROPOSAL_DEADLINE} legislative days.`,'info');
 }
 
 function checkComeback(){
-  if(state.con<30 && state.col<30 && state.day>=state.comebackCooldownUntil){
+  if(state.con<30 && state.col<30 && state.ld>=state.comebackCooldownUntil){
     state.col = clamp(state.col+10,0,100);
-    state.comebackCooldownUntil = state.day+60;
+    state.comebackCooldownUntil = state.ld+40;
     log(`Leadership rallies behind a struggling office — Colleague Approval +10 as re-election looms.`,'pass');
   }
 }
@@ -947,6 +1191,7 @@ function proposeCurrentDraft(){
   const retry = policy.attempts>0;
   let result;
 
+  const colAtVote = state.col;
   let passChance = PASS_CHANCE_BASE[q.code] + (state.col-50)*0.3;
   passChance = clamp(passChance,5,95);
   const passed = Math.random()*100 < passChance;
@@ -984,6 +1229,19 @@ function proposeCurrentDraft(){
     policy.status='failed'; policy.attempts++;
     log(`FAILED — "${policy.name}" (Con −${failMag}, Col −${failMag}, Morale −${failMag} across the office).`,'fail');
     result = {passed:false, policy:policy.name, quad:quadName(q.code), con:-failMag, col:-failMag, mor:-failMag};
+    const share = (d, par)=> par>0 ? Math.round(draft[d]/par*100) : 100;
+    result.post = {
+      code:q.code, passChance:Math.round(passChance), colAtVote, colDelta:Math.round((colAtVote-50)*0.3),
+      vPct: draft.parV>0 ? Math.round(q.actualV/draft.parV*100) : 100,
+      sPct: draft.parS>0 ? Math.round(q.actualS/draft.parS*100) : 100,
+      dims:[
+        {role:'Legislative Director', what:'Research',  pct:share('research', draft.parV/2)},
+        {role:'Counsel',              what:'Precision', pct:share('precision', draft.parV/2)},
+        {role:'Chief of Staff',       what:'Vision',    pct:share('vision', draft.parS/2)},
+        {role:'Comms Director',       what:'Publicity', pct:share('publicity', draft.parS/2)},
+      ],
+      setbacks: draft.setbacks||0, retry, impact: policy.impact
+    };
   }
 
   // Skill growth: attendance-weighted, failure teaches more
@@ -1053,14 +1311,14 @@ function expireProposal(){
   const dCon = p.popular ? -conMag : conMag; // treated as an unresolved No — same rule as a No vote
   state.con = clamp(state.con+dCon,0,100);
   state.col = clamp(state.col-colMag,0,100);
-  log(`"${p.name}" expired unresolved after 20 days — treated as a lapsed No. Con ${fmt(dCon)}, Col −${colMag}.`,'fail');
+  log(`"${p.name}" expired unresolved after ${PROPOSAL_DEADLINE} days — treated as a lapsed No. Con ${fmt(dCon)}, Col −${colMag}.`,'fail');
   state.lastResolvedSituations.push({
     text:`"${p.name}" lapsed unresolved — treated as a missed No (Con ${fmt(dCon)}, Col −${colMag}).`,
     good:false
   });
   state.staff.forEach(s=>{ if(s.peel && s.peel.type==='research') s.peel=null; });
   state.proposal = null;
-  state.nextProposalDay = state.day + rnd(30,45);
+  state.nextProposalDay = state.ld + rnd(20,30);
 }
 
 /* ================= PROPOSAL VOTING ================= */
@@ -1086,11 +1344,32 @@ function voteOnProposal(vote){
   // release any staffer researching this proposal
   state.staff.forEach(s=>{ if(s.peel && s.peel.type==='research') s.peel=null; });
   state.proposal = null;
-  state.nextProposalDay = state.day + rnd(30,45);
+  state.nextProposalDay = state.ld + rnd(20,30);
   checkGameEnd();
   render();
 }
 
+function postMortemHTML(p){
+  if(!p) return '';
+  // In-world voice: no percentages, odds, par or other game-system words. The Chief of Staff briefs the member.
+  const cos = state.staff.find(s=>s.dim==='vision' && !s.vacant);
+  const from = cos ? `${cos.name}, Chief of Staff` : 'Your staff';
+  let verdict;
+  if(p.code==='BR') verdict = `"The bill was sound and we sold it well. We simply didn't have the votes on the floor. Sometimes that's all it is."`;
+  else if(p.code==='BL') verdict = `"The substance held up, but we never gave members a reason to stand behind it. Nobody wanted to be the one sticking their neck out."`;
+  else if(p.code==='TR') verdict = `"People liked the pitch, but the language wasn't tight enough. Colleagues smelled the holes and backed away."`;
+  else verdict = `"We didn't have the substance or the selling. It was never going to carry that room."`;
+  const notes = [];
+  if(p.colAtVote>=65) notes.push(`Colleagues were mostly with you, but it wasn't enough.`);
+  else if(p.colAtVote<=35) notes.push(`Your standing with colleagues was thin, and it showed in the room.`);
+  const weak = p.dims.filter(d=>d.pct<100).sort((a,b)=>a.pct-b.pct);
+  if(weak.length) notes.push(`The ${weak[0].role}'s side of the work was the thinnest part of the draft.`);
+  if(p.setbacks>=6) notes.push(`The draft was plagued by delays and dropped balls the whole way.`);
+  else if(p.setbacks>=3) notes.push(`Several things went sideways while we were drafting.`);
+  else if(p.setbacks>=1) notes.push(`A thing or two went sideways while we were drafting.`);
+  if(p.retry) notes.push(`This was a second try, and the Hill remembered the first.`);
+  return `<div class="rs-post"><div class="rs-post-h">DEBRIEF</div><div>${verdict}</div><div class="rs-post-by">— ${from}</div>${notes.length?`<ul>${notes.map(b=>`<li>${b}</li>`).join('')}</ul>`:''}<div class="advisory" style="margin-top:6px;">Failure teaches more than success.</div></div>`;
+}
 function showResultModal(r){
   const chip = (label, v)=>`<span class="rs-chip ${v>0?'up':v<0?'down':''}">${label} ${fmt(v)}</span>`;
   const rows = r.growth.map(g=>{
@@ -1113,7 +1392,7 @@ function showResultModal(r){
       <thead><tr><th>Staffer</th><th>Attendance</th><th>Learned</th></tr></thead>
       <tbody>${rows}</tbody>
     </table>
-    ${r.passed?'':'<div class="advisory" style="margin-top:8px;">Failure teaches more than success — you can see what went wrong.</div>'}`;
+    ${r.passed ? '' : postMortemHTML(r.post)}`;
   document.getElementById('result-overlay').classList.add('show');
 }
 function closeResultModal(){ document.getElementById('result-overlay').classList.remove('show'); }
@@ -1123,14 +1402,14 @@ function checkGameEnd(){
   if(state.gameOver) return;
   if(state.con<=15){
     endGame('IMPEACHED', `Constituent approval collapsed to ${state.con}%. The office could not survive the term.`);
-  } else if(state.day>500){
+  } else if(state.day>TERM_DAYS){
     const wasFixture = state.totalDraftsStarted<=2 && state.col>=55;
     if(wasFixture && state.con<50){
       endGame('THE FIXTURE', `You introduced almost no legislation of your own — reacting to other offices' bills doesn't count. Constituent approval fell to ${state.con}% for it — but Colleague Approval held at ${state.col}%, because you never rocked a single boat. The institution rewarded you for staying out of the way. Your constituents did not.`);
     }
     else if(state.con>=70 && state.col>=60) endGame('LANDSLIDE LEGACY','A dominant term. History will remember this administration well.');
     else if(state.con>=50 && state.col>=45) endGame('QUIET COMPETENCE','No landslide, but a term that held together and delivered.');
-    else if(state.con>=30) endGame('SURVIVED THE TERM','The office limped to Day 500 with a fractured mandate.');
+    else if(state.con>=30) endGame('SURVIVED THE TERM','The office limped to election day with a fractured mandate.');
     else endGame('VOTED OUT','Approval never recovered. The term ends without a legacy.');
   }
 }
@@ -1140,7 +1419,7 @@ function endGame(title, body){
   document.getElementById('modal-title').textContent = title;
   document.getElementById('modal-body').textContent = body;
   document.getElementById('modal-metrics').innerHTML =
-    `<span>Con: ${state.con}%</span><span>Col: ${state.col}%</span><span>Day: ${Math.min(state.day,500)}</span>`;
+    `<span>Con: ${state.con}%</span><span>Col: ${state.col}%</span><span>Agency Rep: ${state.agencyRep}</span>`;
   document.getElementById('modal-overlay').classList.add('show');
   document.getElementById('statusline').textContent = 'TERM CONCLUDED';
 }
@@ -1149,7 +1428,7 @@ function endGame(title, body){
 function log(text,type){
   const entry = document.createElement('div');
   entry.className = 'entry '+(type||'');
-  entry.innerHTML = `<span class="tag">D${state.day}</span>${text}`;
+  entry.innerHTML = `<span class="tag">${logTag()}</span>${text}`;
   document.getElementById('log').prepend(entry);
 }
 
@@ -1158,19 +1437,57 @@ function barClass(id,val){
   document.getElementById(id).className = 'bar' + (val<30?' danger':val<50?' warn':'');
 }
 function render(){
-  document.getElementById('daynum').textContent = Math.min(state.day,500);
-  document.getElementById('termfill').style.width = (Math.min(state.day,500)/500*100)+'%';
-  document.getElementById('termpct').textContent = Math.round(Math.min(state.day,500)/500*100)+'%';
+  refreshReads();
+  const cal = calOf(state.day), done = Math.min(state.day-1, TERM_DAYS);
+  document.getElementById('daynum').textContent = cal.legDay;
+  document.getElementById('wcof').textContent = cal.weekend ? ('WEEKEND · YR '+cal.session) : ('OF 82 · YR '+cal.session);
+  document.getElementById('termfill').style.width = (done/TERM_DAYS*100)+'%';
+  document.getElementById('termpct').textContent = Math.round(done/TERM_DAYS*100)+'%';
+  document.getElementById('termlabel').textContent = 'YEAR '+cal.session+' OF '+SESSIONS+' · '+cal.weekday.toUpperCase();
   setBubble('con', state.con); setBubble('col', state.col);
-  document.getElementById('advancehint').textContent = state.gameOver ? 'Term concluded.' : 'Advance the clock whenever you\'re ready.';
+  document.getElementById('agencyfill').style.width = state.agencyRep+'%';
+  document.getElementById('agencyval').textContent = Math.round(state.agencyRep);
+  const wk = cal.weekend && !state.gameOver && !state.offSession;
+  document.getElementById('advancebtn').textContent = wk ? 'Rest the Weekend →' : 'Advance Day →';
+  document.getElementById('advancebtn').disabled = !!(state.gameOver || state.offSession);
+  document.getElementById('workbtn').style.display = (wk && state.draft) ? '' : 'none';
+  document.getElementById('advancehint').textContent = state.gameOver ? 'Term concluded.' : wk ? 'Weekend: resting is free. Working it boosts output but costs morale.' : 'Advance the clock whenever you\'re ready.';
 
   renderStaff(); renderPolicies(); renderAction(); renderProposal();
   fitStations();
+  updateDread();
   // phones: dot on the Desk tab when something is waiting for you (a proposal to vote on, or a draft ready to propose)
   const needs = !!(state.proposal || (state.draft && state.draft.ready));
   const badge = document.getElementById('desk-badge');
   if(badge) badge.style.display = needs ? 'block' : 'none';
 }
+// End-of-term dread. Starts creeping in with ~30 days left, is already clearly felt by ~15 days left,
+// and keeps building to the final day. Strength scales with how unpopular you are (Constituent Approval),
+// but never drops below a floor: even a landslide-bound player feels the clock.
+const DREAD_START_DAYS = 30, DREAD_FLOOR = 0.4;
+const DREAD_ENABLED = false; // switched off for now (designer decision); set true to bring the end-of-term dread back
+function dreadLevel(){
+  if(!DREAD_ENABLED || state.gameOver) return 0;
+  const daysLeft = TERM_DAYS - Math.min(state.day, TERM_DAYS);
+  if(daysLeft >= DREAD_START_DAYS) return 0;
+  const timeF = Math.pow(1 - daysLeft/DREAD_START_DAYS, 1.2);              // 0 at 30 left, ~.43 at 15 left, ~.81 at 5 left, 1 at the end
+  const popF  = DREAD_FLOOR + (1 - DREAD_FLOOR) * clamp((100 - state.con)/85, 0, 1); // 0.4 at 100% approval, 1.0 at the 15% loss line
+  return clamp(timeF * popF, 0, 1);
+}
+function updateDread(){
+  const el = document.getElementById('dread');
+  if(!el) return;
+  const lvl = dreadLevel();
+  el.style.setProperty('--dread', lvl.toFixed(3));
+  el.style.setProperty('--dread-period', (2.8 - 1.9*lvl).toFixed(2) + 's');   // heartbeat quickens from ~2.8s to ~0.9s
+  el.classList.toggle('on', lvl > 0.01);
+}
+// occasional brief flicker once the dread is strong
+setInterval(()=>{
+  const el = document.getElementById('dread');
+  if(!el || dreadLevel() < 0.5 || Math.random() > 0.5) return;
+  el.classList.add('flick'); setTimeout(()=>el.classList.remove('flick'), 110);
+}, 4200);
 function setTab(name){
   document.body.dataset.tab = name;
   document.getElementById('tab-office').classList.toggle('on', name==='office');
@@ -1259,12 +1576,12 @@ function deskHTML(s){
     : '';
   return `<div class="laptop" title="${away?'Away from desk':benched?'Benched':state.draft?'Working on the draft':'Idle'}"><i class="led ${away?'off':benched?'red':state.draft?'green':'amber'}"></i></div><div class="desktop">
       <div class="nameplate"><div class="np-name">${s.name}</div><div class="np-role">${s.roleTitle}${traitPill}${marks?`<span class="np-clash">${marks}</span>`:''}</div></div>
-      <div class="dk-strip"><span title="Skill">Skill <b>${dispSkill(s.skill)}</b></span>
+      <div class="dk-strip"><span title="Skill">Skill <b>${dispSkill(s.skill)}</b></span>${loyaltySpan(s)}
         <span class="dk-morale" title="Morale">Morale <span class="minibar ${moraleClass}"><i style="width:${s.morale}%"></i></span><b>${Math.round(s.morale)}</b></span>${statusTag}</div>
       <div class="dk-actions">
         <button ${canPeel?'':'disabled'} onclick="peelStaff('${s.id}','dayoff')">Day Off</button>
         <button ${canPeel?'':'disabled'} onclick="peelStaff('${s.id}','timesink')">Time Sink</button>
-        <button class="gold" ${canPeel && !state.seminarUsed?'':'disabled'} title="Once per term; ${SEMINAR_DAYS} days; one-time skill boost" onclick="peelStaff('${s.id}','seminar')">Seminar</button>
+        ${SEMINAR_ENABLED ? `<button class="gold" ${canPeel && !state.seminarUsed?'':'disabled'} title="Once per term; ${SEMINAR_DAYS} days; one-time skill boost" onclick="peelStaff('${s.id}','seminar')">Seminar</button>` : ''}
         ${s.dim==='research' ? `<button ${canPeel && state.proposal ? '' : 'disabled'} onclick="peelStaff('${s.id}','research')">Research</button>` : ''}
         <button class="danger fire" ${state.gameOver?'disabled':''} onclick="fireStaff('${s.id}')">Fire</button>
       </div>
@@ -1294,7 +1611,15 @@ function renderStaff(){
       seat.appendChild(pop);
       setTimeout(()=>pop.remove(), 1700);
     }
+    if(state.dayHiccup[s.id]){
+      const hp = document.createElement('span');
+      hp.className = 'pop hic'; hp.textContent = '?!';
+      hp.title = 'A setback';
+      seat.appendChild(hp);
+      setTimeout(()=>hp.remove(), 1900);
+    }
   });
+  state.dayHiccup = {};
   state.dayContrib = {}; // popups play once, on the render that follows the day tick
 }
 
@@ -1341,6 +1666,7 @@ function renderAction(){
       <div><div class="dv">${draft.publicity}</div><div class="dl">Publicity</div></div>
     </div>
     <div class="quadhint">Viability trending ${q.highV?'HIGH':'LOW'} (par ${Math.round(draft.parV)}) · Support trending ${q.highS?'HIGH':'LOW'} (par ${Math.round(draft.parS)}) — currently reads as "${quadName(q.code)}".</div>
+    <div class="setbacks" title="Things keep going wrong on this draft. The office does not say who or why.">Setbacks: <b>${draft.setbacks||0}</b></div>
     <div class="decisionrow">
       ${draft.ready ? `<button class="primary" onclick="proposeCurrentDraft()">Propose</button>` : ''}
       <button class="danger" onclick="discardCurrentDraft()">Discard${draft.ready?'':' Early'}</button>
@@ -1365,7 +1691,7 @@ function renderProposal(){
   });
 
   if(p){
-    const daysLeft = p.deadline - state.day;
+    const daysLeft = p.deadline - state.ld;
     cards.push(`
       <div class="proposal-box">
         <div class="dline"><b>${p.name}</b><span>Impact ${p.impact}</span></div>
@@ -1392,7 +1718,7 @@ function renderProposal(){
 }
 
 /* ================= INIT ================= */
-log('New administration sworn in. Term begins — 500 days on the clock.','info');
+log('New administration sworn in. Four sessions of 82 legislative days stand between you and the election.','info');
 render();
 </script>
 </body>

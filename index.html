@@ -321,6 +321,22 @@
   .agencyrow .ag-track i{display:block;height:100%;width:0;background:#6d6a8f;transition:width .4s ease;}
   #off-overlay{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;z-index:55;padding:12px;}
   #off-overlay.show{display:flex;}
+  #event-overlay{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;z-index:57;padding:12px;}
+  #event-overlay.show{display:flex;}
+  #event-modal{background:var(--paper);border:3px solid var(--ink);max-width:600px;width:100%;max-height:92vh;overflow:auto;padding:18px 22px;}
+  .ev-tag{display:inline-block;font-family:'Special Elite',monospace;font-size:10px;letter-spacing:2px;color:var(--paper);background:var(--ink);padding:2px 8px;margin-bottom:6px;}
+  .ev-h{font-family:'Special Elite',monospace;font-size:19px;margin:0 0 8px;}
+  .ev-text{font-size:13px;line-height:1.55;margin:0 0 12px;}
+  .ev-choice{display:block;width:100%;text-align:left;margin:8px 0;padding:9px 12px;white-space:normal;}
+  .ev-choice b{font-size:13px;}
+  .ev-choice .ev-hint{display:block;font-size:11px;font-weight:400;margin-top:2px;color:#5a5240;line-height:1.4;}
+  .ev-outs{margin-top:6px;}
+  .ev-out{font-size:11px;font-weight:400;margin-top:4px;display:flex;flex-wrap:wrap;gap:4px;align-items:center;}
+  .ev-out .ev-pct{font-weight:700;min-width:34px;}
+  .ev-chip{display:inline-block;font-size:10px;font-weight:700;padding:1px 6px;border:1px solid #8a7650;background:#d8cfb6;color:var(--ink);}
+  .ev-chip.good{border-color:var(--ok-green);color:var(--ok-green);}
+  .ev-chip.bad{border-color:var(--stamp-red);color:var(--stamp-red);}
+  .ev-result{font-size:13px;line-height:1.55;margin:6px 0 10px;}
   #off-modal{background:var(--paper);border:3px solid var(--ink);max-width:660px;width:100%;max-height:92vh;overflow:auto;padding:18px 22px;}
   .off-h{font-family:'Special Elite',monospace;font-size:20px;letter-spacing:1px;margin:0 0 2px;text-align:center;}
   .off-sub{text-align:center;font-size:11px;color:#6b6355;margin-bottom:10px;}
@@ -431,6 +447,10 @@
   <div id="off-modal"><div id="off-body"></div></div>
 </div>
 
+<div id="event-overlay">
+  <div id="event-modal"><div id="event-body"></div></div>
+</div>
+
 <div id="result-overlay">
   <div id="result-modal">
     <div id="result-body"></div>
@@ -499,6 +519,11 @@ const EXTERNAL_BILL_NAMES = [
   'H.R. 71 — Public Sector Pension Adjustment','S.B. 129 — Regional Transit Authority Charter',
 ];
 
+/* Disloyalty effects on peeled-off work (placeholder numbers). Both key off TRUE Loyalty below 60, the same threshold as hiccups. */
+const DISLOYAL_SINK_PER_PT = 0.012;     // chance a good Time Sink outcome flips to a bad one, per Loyalty point under 60 (Loyalty 30 -> 36%)
+const DISLOYAL_RESEARCH_PER_PT = 0.005; // research accuracy lost per Loyalty point under 60 (Loyalty 30 -> -15 pts)
+function disloyaltyFailChance(s){ return Math.min(0.5, Math.max(0, 60-(s.loyalty||0)) * DISLOYAL_SINK_PER_PT); }
+function disloyaltyResearchPenalty(s){ return Math.max(0, 60-(s.loyalty||0)) * DISLOYAL_RESEARCH_PER_PT; }
 const TIME_SINK_EVENTS = [
   {text:'A leaked memo required damage control.', con:-2, col:0},
   {text:'Routine constituent casework cleared.', con:2, col:0},
@@ -522,13 +547,20 @@ function tierLabel(t){ return t==='tactical'?'Tactical (1–3)': t==='moderate'?
 function advisoryFor(t){
   return t==='strategic' ? 'High risk, high swing.' : (t==='moderate' ? 'Meaningful stakes.' : 'Low-risk groundwork.');
 }
+let PAR_FRACTION = 0.45; // share of "expected" output a draft must reach on each axis to count as High (was 0.5, tuned down to 0.35, raised to 0.45 to make the game harder)
 const PASS_CHANCE_BASE = { 'BR':80, 'BL':55, 'TR':45, 'TL':20 }; // Viability-Support quadrant codes
 
 /* ================= CALENDAR + OFF SESSION (second design session; all numbers are placeholders) ================= */
 const SESSIONS = 4, SESSION_CAL = 115, TERM_DAYS = SESSIONS*SESSION_CAL, WEEK_OFFSET = 3; // 115 calendar days = 82 legislative + 33 weekend
 const DURATION_SCALE = 0.45;       // policy duration (15 + impact*12) rescaled for 82-day sessions
 const PROPOSAL_DEADLINE = 14;      // legislative days (was 20 on the 500-day clock)
-const WEEKEND_REST = 8, WEEKEND_WORK_MULT = 1.3, WEEKEND_WORK_MORALE = 6;
+/* Morale economy (placeholders). Weekends refilled everyone too easily, so rest is smaller and drafting drains more.
+   A Day Off is now one day, so it restores more per day than the old three-day leave did. */
+const DRAIN_MULT = 1.25, DAYOFF_MORALE = 20, DAYOFF_DAYS = 1;
+/* Fairness: Day Offs taken in the last FAIR_WINDOW legislative days are compared across the office. */
+const FAIR_WINDOW = 12, FAIR_HIT = 4, PET_MIN = 3; // PET_MIN: Day Offs in the window (counting this one) before it reads as favouritism
+const PET_LOYALTY_UP_CHANCE = 0.05, PET_LOYALTY_DOWN_CHANCE = 0.01, PET_LOYALTY_DELTA = 5; // delta size is an assumption, not specified by the designer
+const WEEKEND_REST = 6, WEEKEND_WORK_MULT = 1.3, WEEKEND_WORK_MORALE = 6;
 const WEEKDAYS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 function calOf(day){
   const idx = Math.max(0, day-1);
@@ -698,6 +730,10 @@ let state = {
   ld: 1,                 // legislative days elapsed (weekends do not count); drives proposals, decay, idle streaks
   agencyRep: 40,         // Agency Reputation (meter only; its effects are not designed yet)
   offSession: null,      // set while the Off Session choice is on screen
+  eventActive: null,     // the event popup currently on screen (blocks Advance Day)
+  eventQueue: [], eventCooldown: 0, eventsSeen: {}, rollEventNext: false,
+  petPeriods: {},        // staff id -> {periodIndex:true}: periods (12 legislative days each) in which they were the teacher's pet
+  offLog: [],          // recent Day Offs {id, ld}, for the fairness rules (passed over / teacher's pet)
   moraleBuffDays: 0,     // Skeleton Crew: slower morale drain for the first days of the next session
   dayContrib: {},
   dayHiccup: {},
@@ -705,6 +741,7 @@ let state = {
 };
 
 /* Skill growth — all constants are placeholder assumptions */
+const FAIL_GROWTH_MULT = 1.2; // growth multiplier on a failed draft (was 1.5; lowered by the designer, mainly to blunt retry farming)
 const TRAIT_GROWTH_MULT = { eager:1.5, stubborn:0.5 };
 const TRAIT_START_OFFSET = { eager:-10, stubborn:10 };
 const SEMINAR_DAYS = 5, SEMINAR_BASE_GAIN = 8;
@@ -887,7 +924,7 @@ function startDraft(policyId){
     policyId, requiredDays, daysUsed:0,
     vision:0, research:0, precision:0, publicity:0,
     attend:{s1:0,s2:0,s3:0,s4:0}, setbacks:0,
-    parV: expectedV*0.35, parS: expectedS*0.35,
+    parV: expectedV*PAR_FRACTION, parS: expectedS*PAR_FRACTION,
     ready:false
   };
   log(`Drafting begins on "${policy.name}" (Impact ${policy.impact}, ~${requiredDays} staff-days). Office assigned; individuals may peel off as needed.`,'info');
@@ -951,11 +988,49 @@ function peelStaff(staffId, type){
   if(type==='research' && s.dim!=='research') return;
   if(type==='research' && !state.proposal) return;
   if(type==='seminar' && state.seminarUsed) return;
-  const durations = {dayoff:3, timesink:2, research:1, seminar:SEMINAR_DAYS};
+  const durations = {dayoff:DAYOFF_DAYS, timesink:2, research:1, seminar:SEMINAR_DAYS};
   s.peel = {type, daysLeft:durations[type]};
   if(type==='seminar') state.seminarUsed = true;
   log(`${s.name} peels off to ${type==='dayoff'?'take leave':type==='timesink'?'handle a time sink':type==='seminar'?'attend a professional seminar (once per term)':'research the pending proposal'}.`,'info');
   render();
+}
+
+/* Fairness of Day Offs. Called once when a staffer's Day Off lands.
+   Passed over: someone who has had no Day Off recently, while at least two OTHER staffers have, loses morale.
+   Teacher's pet: one staffer taking their third+ Day Off in the window while nobody else has had any: everyone else loses morale. */
+function dayOffFairness(takers){
+  takers.forEach(t=>state.offLog.push({id:t.id, ld:state.ld}));
+  state.offLog = state.offLog.filter(e=>state.ld-e.ld < FAIR_WINDOW);
+  const by = {};
+  state.offLog.forEach(e=>{ by[e.id] = (by[e.id]||0)+1; });
+  const ids = Object.keys(by);
+  const taker = ids.length===1 ? state.staff.find(x=>x.id===ids[0]) : null; // the only person with any Day Off in the window
+  const others = taker ? state.staff.filter(x=>!x.vacant && x.id!==taker.id) : [];
+  if(taker && !taker.vacant && takers.length===1 && by[taker.id]>=PET_MIN){
+    others.forEach(x=>{ x.morale = clamp(x.morale-FAIR_HIT,0,100); });
+    log(`The office mutters that ${taker.name} gets all the days off (everyone else −${FAIR_HIT} morale).`,'fail');
+    state.lastResolvedSituations.push({text:`Grumbling: ${taker.name} keeps getting time off while no one else does (everyone else −${FAIR_HIT} morale).`, good:false});
+    // Entrenched favouritism: the same person is the pet in two consecutive 12-day periods. Each further pet event then rolls
+    // a small chance to raise the pet's Loyalty and (separately, per person) lower everyone else's. Silent: Loyalty stays hidden.
+    const per = Math.floor(state.ld/FAIR_WINDOW);
+    const pl = state.petPeriods[taker.id] = state.petPeriods[taker.id] || {};
+    pl[per] = true;
+    if(pl[per-1]){
+      if(Math.random() < PET_LOYALTY_UP_CHANCE) taker.loyalty = clamp(taker.loyalty + PET_LOYALTY_DELTA, 0, 100);
+      others.forEach(x=>{ if(Math.random() < PET_LOYALTY_DOWN_CHANCE) x.loyalty = clamp(x.loyalty - PET_LOYALTY_DELTA, 0, 100); });
+    }
+    return;
+  }
+  const passed = state.staff.filter(y=>{
+    if(y.vacant || by[y.id]) return false;
+    return Object.keys(by).filter(id=>id!==y.id).length >= 2;
+  });
+  if(passed.length){
+    passed.forEach(y=>{ y.morale = clamp(y.morale-FAIR_HIT,0,100); });
+    const names = passed.map(y=>y.name).join(' and ');
+    log(`${names} ${passed.length>1?'feel':'feels'} passed over: others have had time off and they have not (−${FAIR_HIT} morale).`,'fail');
+    state.lastResolvedSituations.push({text:`${names} ${passed.length>1?'are':'is'} sore at being passed over for time off (−${FAIR_HIT} morale).`, good:false});
+  }
 }
 
 /* ================= TIME ENGINE ================= */
@@ -971,10 +1046,11 @@ function finishTick(){
   state.day++;
   checkGameEnd();
   if(!state.gameOver && state.day<=TERM_DAYS && (state.day-1)%SESSION_CAL===0) beginOffSession((state.day-1)/SESSION_CAL);
+  if(state.rollEventNext){ state.rollEventNext = false; rollEvent(); }
   render();
 }
 function advanceDay(workWeekend){
-  if(state.gameOver || state.offSession) return;
+  if(state.gameOver || state.offSession || state.eventActive) return;
   document.getElementById('daystamp').classList.add('press');
   setTimeout(()=>document.getElementById('daystamp').classList.remove('press'),150);
   state.lastResolvedSituations = [];
@@ -986,7 +1062,7 @@ function advanceDay(workWeekend){
   if(weekendWork) log(`The office works through the weekend: output +${Math.round((WEEKEND_WORK_MULT-1)*100)}%, but each worker loses ${WEEKEND_WORK_MORALE} extra morale.`,'info');
 
   const policy = state.draft ? state.policies.find(p=>p.id===state.draft.policyId) : null;
-  const drain = (policy ? 2 + policy.impact*0.8 : 0) * (state.moraleBuffDays>0 ? SKELETON_DRAIN_MULT : 1);
+  const drain = (policy ? 2 + policy.impact*0.8 : 0) * DRAIN_MULT * (state.moraleBuffDays>0 ? SKELETON_DRAIN_MULT : 1);
   // Clash: only staffers actively working the draft today can interact
   const working = state.draft
     ? state.staff.filter(s=>!s.vacant && !s.peel && s.morale>0)
@@ -994,11 +1070,15 @@ function advanceDay(workWeekend){
   const netActive = state.staff.filter(s=>!s.vacant && s.trait==='networker' &&
     ((state.draft && !s.peel && s.morale>0) || (s.peel && s.peel.type==='timesink')));
   const quitters = [];
+  const dayOffTakers = [];
 
   state.staff.forEach(s=>{
     if(s.vacant) return;
     if(s.peel){
-      if(s.peel.type==='dayoff'){ s.morale=clamp(s.morale+(s.trait==='workhorse'?8:16),0,100); s.fatigue = 0; s.loyalty = clamp(s.loyalty+0.2,0,100); }
+      if(s.peel.type==='dayoff'){
+        s.morale=clamp(s.morale+(s.trait==='workhorse'?DAYOFF_MORALE/2:DAYOFF_MORALE),0,100); s.fatigue = 0; s.loyalty = clamp(s.loyalty+0.2,0,100);
+        if(!s.peel.counted){ s.peel.counted = true; dayOffTakers.push(s); }
+      }
       else if(s.peel.type==='timesink'){ /* effect applied on completion */ }
       s.peel.daysLeft--;
       if(s.peel.daysLeft<=0){
@@ -1006,6 +1086,12 @@ function advanceDay(workWeekend){
           let ev = TIME_SINK_EVENTS[rnd(0,TIME_SINK_EVENTS.length-1)];
           if(s.trait==='charismatic' && (ev.con+ev.col)<0 && Math.random()<0.5){
             ev = TIME_SINK_EVENTS[rnd(0,TIME_SINK_EVENTS.length-1)]; // one reroll of a bad outcome
+          }
+          // Disloyalty: a staffer with low true Loyalty botches the matter more often (a good outcome is swapped for a bad one).
+          // Deliberately silent: the card reads like any other bad luck, so it can't be traced to a person.
+          if((ev.con+ev.col)>=0 && Math.random() < disloyaltyFailChance(s)){
+            const bad = TIME_SINK_EVENTS.filter(e=>(e.con+e.col)<0);
+            ev = bad[rnd(0,bad.length-1)];
           }
           state.con=clamp(state.con+ev.con,0,100); state.col=clamp(state.col+ev.col,0,100);
           let moraleNote = '';
@@ -1019,7 +1105,7 @@ function advanceDay(workWeekend){
             good: (ev.con+ev.col)>=0
           });
         } else if(s.peel.type==='research' && state.proposal){
-          const accurate = Math.random() < clamp(s.skill/100 + (s.trait==='insider'?0.10:0), 0, 1);
+          const accurate = Math.random() < clamp(s.skill/100 + (s.trait==='insider'?0.10:0) - disloyaltyResearchPenalty(s), 0, 1);
           state.proposal.researched = true;
           state.proposal.assessedPopular = accurate ? state.proposal.popular : !state.proposal.popular;
           log(`${s.name} finishes researching "${state.proposal.name}" — their read: likely ${state.proposal.assessedPopular?'popular':'unpopular'} (not guaranteed correct).`,'info');
@@ -1088,6 +1174,8 @@ function advanceDay(workWeekend){
     }
   });
   quitters.forEach(([s,why])=>{ if(!s.vacant) removeStaff(s, why); });
+  // Fairness is judged once per day, after everyone who took a Day Off today is counted (so a whole-office day off is not unfair to anyone).
+  if(dayOffTakers.length) dayOffFairness(dayOffTakers);
 
   for(let i=0;i<working.length;i++){
     for(let j=i+1;j<working.length;j++){
@@ -1117,6 +1205,15 @@ function advanceDay(workWeekend){
     }
   }
 
+  // Event boosts (e.g. committee staff lending a hand): bonus points in each listed area per day, for a limited number of working days.
+  if(state.draft && state.draft.boosts && state.draft.boosts.length){
+    state.draft.boosts.forEach(b=>{ ['vision','research','precision','publicity'].forEach(k=>{ state.draft[k] += (b.per[k]||0); }); b.daysLeft--; });
+    state.draft.boosts.filter(b=>b.daysLeft<=0).forEach(b=>{
+      log(`${b.label} wraps up.`,'info');
+      state.lastResolvedSituations.push({text:`${b.label} wraps up.`, good:true});
+    });
+    state.draft.boosts = state.draft.boosts.filter(b=>b.daysLeft>0);
+  }
   if(state.draft){
     state.draft.daysUsed++;
     if(state.draft.daysUsed>=state.draft.requiredDays){
@@ -1156,6 +1253,7 @@ function advanceDay(workWeekend){
 
   if(!cal.weekend){ state.ld++; if(state.moraleBuffDays>0) state.moraleBuffDays--; loyaltyTick(); }
   checkComeback();
+  state.rollEventNext = !cal.weekend; // random events are only rolled after a legislative day
   finishTick();
 }
 
@@ -1245,11 +1343,11 @@ function proposeCurrentDraft(){
   }
 
   // Skill growth: attendance-weighted, failure teaches more
-  const baseGain = (1 + 0.4*policy.impact) * (passed ? 1 : 1.5);
+  const baseGain = (1 + 0.4*policy.impact) * (passed ? 1 : FAIL_GROWTH_MULT);
   result.growth = [];
   // attendance = days at the desk contributing / days the draft was actually open
   // (it can stay open past requiredDays before you propose it)
-  const daysTotal = Math.max(1, draft.daysUsed);
+  const daysTotal = Math.max(1, draft.daysUsed - (draft.freeDays||0)); // days an event handed the office for free are not days anyone could attend
   state.staff.forEach(s=>{
     if(s.vacant) return;
     const daysAt = Math.min(draft.attend[s.id]||0, daysTotal);
@@ -1407,7 +1505,7 @@ function checkGameEnd(){
     if(wasFixture && state.con<50){
       endGame('THE FIXTURE', `You introduced almost no legislation of your own — reacting to other offices' bills doesn't count. Constituent approval fell to ${state.con}% for it — but Colleague Approval held at ${state.col}%, because you never rocked a single boat. The institution rewarded you for staying out of the way. Your constituents did not.`);
     }
-    else if(state.con>=70 && state.col>=60) endGame('LANDSLIDE LEGACY','A dominant term. History will remember this administration well.');
+    else if(state.con>=70 && state.col>=60) endGame('LANDSLIDE LEGACY','A dominant term. History will remember your time in office well.');
     else if(state.con>=50 && state.col>=45) endGame('QUIET COMPETENCE','No landslide, but a term that held together and delivered.');
     else if(state.con>=30) endGame('SURVIVED THE TERM','The office limped to election day with a fractured mandate.');
     else endGame('VOTED OUT','Approval never recovered. The term ends without a legacy.');
@@ -1449,7 +1547,7 @@ function render(){
   document.getElementById('agencyval').textContent = Math.round(state.agencyRep);
   const wk = cal.weekend && !state.gameOver && !state.offSession;
   document.getElementById('advancebtn').textContent = wk ? 'Rest the Weekend →' : 'Advance Day →';
-  document.getElementById('advancebtn').disabled = !!(state.gameOver || state.offSession);
+  document.getElementById('advancebtn').disabled = !!(state.gameOver || state.offSession || state.eventActive);
   document.getElementById('workbtn').style.display = (wk && state.draft) ? '' : 'none';
   document.getElementById('advancehint').textContent = state.gameOver ? 'Term concluded.' : wk ? 'Weekend: resting is free. Working it boosts output but costs morale.' : 'Advance the clock whenever you\'re ready.';
 
@@ -1666,6 +1764,7 @@ function renderAction(){
       <div><div class="dv">${draft.publicity}</div><div class="dl">Publicity</div></div>
     </div>
     <div class="quadhint">Viability trending ${q.highV?'HIGH':'LOW'} (par ${Math.round(draft.parV)}) · Support trending ${q.highS?'HIGH':'LOW'} (par ${Math.round(draft.parS)}) — currently reads as "${quadName(q.code)}".</div>
+    ${(draft.boosts||[]).map(b=>`<div class="setbacks" style="color:var(--ok-green);">${b.label}: ${b.daysLeft} day${b.daysLeft===1?'':'s'} left</div>`).join('')}
     <div class="setbacks" title="Things keep going wrong on this draft. The office does not say who or why.">Setbacks: <b>${draft.setbacks||0}</b></div>
     <div class="decisionrow">
       ${draft.ready ? `<button class="primary" onclick="proposeCurrentDraft()">Propose</button>` : ''}
@@ -1717,8 +1816,282 @@ function renderProposal(){
   }
 }
 
+/* ================= EVENT POPUPS ================= */
+/* A generic popup for random events. The engine is separate from the content: add events to EVENT_DECK.
+   Dark by default: random events only roll when the page is opened with ?events=1.
+   From the console, triggerEvent('id') fires one immediately (works regardless of the flag).
+
+   An event is:
+     { id, tag, title, text, weight, once, when:()=>bool, target:()=>staffer|null,
+       choices:[ { label, hint, outcomes:[ { p, text, <effects> } ] } ] }
+   Text may use {name} (the target staffer) and {draft} (the draft in progress when the event fired). A choice can have show:()=>bool to appear only sometimes. p across a choice's outcomes should sum to 100; a single outcome is p:100.
+   Consequences are shown on the choice buttons up front, including the odds when a choice has several outcomes.
+   Effects (all optional, all shown as chips except Loyalty, which stays hidden unless showLoyalty:true):
+     con, col, agency                 numbers added to those meters
+     morale, loyalty, skill           numbers added to EVERY staffer      (targetMorale / targetLoyalty / targetSkill: just the target)
+     draftDays                        shifts the current draft's progress by N days (negative = setback; positive days are free, no attendance needed)
+     boost:{each|per, days, label}    a TIME-LIMITED BONUS on the current draft: +each points (or per:{vision:n,research:n,...}) to the listed
+                                      areas every working day for `days` days, shown in Current Draft; it ends with the draft. Give the event a
+                                      when:()=>!!state.draft
+     startDraft:{head, quality, points}   QUEUES A NEW DRAFT on the event's policy (see below). head = fraction already done (0-0.9),
+                                      quality = how good that done work is (1 = as if the staff had worked it at full morale; default 0.8),
+                                      points = optional extra raw points, e.g. {publicity:30}. replace:true = if a draft is already in progress it is SHELVED
+                                      (progress lost, no discard penalty, policy available again) and this one takes over; without it the effect only applies if no draft is active (give the event
+                                      when:()=>!state.draft); it counts as a draft started.
+   An event that starts a draft declares   policy:{impact:[min,max]}   (or policy:()=>policyObject); the policy is picked from the available
+   ones when the event fires (no available match = the event cannot fire), and the text can say {policy}.
+     cancelDraft:true                 abandons the current draft with no discard penalty; the policy is available again
+     fire:true                        the target is let go (normal firing, office morale hit)      quit:true   the target resigns
+     recall:true                      the target is pulled back from a Time Sink / Research / Day Off / Seminar
+     chips:['text',...]               extra chips for anything custom
+*/
+const EVENTS_ENABLED = /[?&]events=1/.test(location.search);
+const EVENT_CHANCE = 0.09, EVENT_COOLDOWN = 6; // per legislative day; minimum quiet days after one fires (placeholders)
+
+const rndStaff = (filter)=>{ const l = state.staff.filter(s=>!s.vacant && (!filter||filter(s))); return l.length ? l[rnd(0,l.length-1)] : null; };
+
+const EVENT_DECK = [
+  // ---- throwaway TEST events to exercise the popup; replace with the real deck ----
+  { id:'test-reporter', tag:'INCOMING', title:'A reporter is on the line', weight:3,
+    text:'A reporter from the regional paper wants a comment on a rival office\'s funding scandal. Your Comms Director says the line is open for two minutes.',
+    choices:[
+      { label:'Comment on the record', hint:'Visible, and it could go either way.', outcomes:[
+        {p:60, text:'The quote ran straight and made you look decisive.', con:3},
+        {p:40, text:'Your comment was clipped and quoted out of context.', con:-3, col:-1} ]},
+      { label:'No comment', hint:'Safe, and a little forgettable.', outcomes:[ {p:100, text:'The story ran without you.', con:-1} ]},
+    ]},
+  { id:'test-chair', tag:'DRAFT', title:'The committee chair backs out', weight:2,
+    when:()=>!!state.draft && state.draft.daysUsed>=3,
+    text:'The committee chair who had promised to sponsor your current draft has gone cold. Without them, the bill is exposed.',
+    choices:[
+      { label:'Scrap the draft', hint:'Start over with a clean slate.', outcomes:[ {p:100, text:'The draft is shelved. The office takes the loss in stride.', cancelDraft:true, morale:-3} ]},
+      { label:'Push on without them', hint:'Lose some ground and some goodwill.', outcomes:[ {p:100, text:'The work goes on, but the bill lost time and friends.', draftDays:-3, col:-2} ]},
+    ]},
+  { id:'test-headhunter', tag:'STAFF', title:'A headhunter is circling {name}', weight:2,
+    target:()=>rndStaff(),
+    text:'A lobbying firm has been quietly courting {name}. It is the sort of offer that is hard to ignore.',
+    choices:[
+      { label:'Make a counter-offer', hint:'They stay, and feel valued.', outcomes:[ {p:100, text:'{name} stays, flattered and a little more settled.', targetMorale:10, targetLoyalty:6} ]},
+      { label:'Wish them well', hint:'Let them go.', outcomes:[ {p:100, text:'{name} leaves on good terms. The office feels the gap.', fire:true} ]},
+      { label:'Say nothing and hope', hint:'It might blow over.', outcomes:[
+        {p:60, text:'The offer fades away. Nothing came of it.'},
+        {p:40, text:'{name} accepts the offer and resigns the next morning.', quit:true} ]},
+    ]},
+  { id:'test-committee', tag:'COLLEAGUES', title:'Committee staff lend a hand', weight:3,
+    when:()=>!!state.draft && !state.draft.ready && state.col>=65,
+    text:'It was a light week for the committee staff, and they like your office. They have offered to lend a few hands on your current draft for a little while.',
+    choices:[
+      { label:'Accept the help', hint:'Extra work in every area for about a week.', outcomes:[ {p:100, text:'Committee staff drop by each day with a little more for every section of the draft.', boost:{each:6, days:7, label:'Committee staff help'}} ]},
+      { label:'Thank them, decline', hint:'Keep it in-house.', outcomes:[ {p:100, text:'You thank them and pass. It is noted as a courtesy.', col:1} ]},
+    ]},
+  { id:'test-bequest', tag:'OPPORTUNITY', title:'A colleague\'s unfinished bill', weight:2,
+    policy:{impact:[6,10]},
+    text:'A member has suddenly resigned. They had "{policy}" in the early stages and asked that it go to your office. The groundwork is rough, and a bill that big will draw attention.',
+    choices:[
+      { label:'Inherit the bill', hint:'A rough head start on a major draft. The public is watching.', show:()=>!state.draft,
+        outcomes:[ {p:100, text:'"{policy}" lands on your desk, a few pages in and a long way from done.', startDraft:{head:0.2, quality:0.6, points:{research:10}}, col:2} ]},
+      { label:'Take it on and shelve {draft}', hint:'Yes, we can revisit {draft} later.', show:()=>!!state.draft,
+        outcomes:[ {p:100, text:'The office sets {draft} aside and picks up "{policy}", a few pages in and a long way from done.', startDraft:{head:0.2, quality:0.6, points:{research:10}, replace:true}, col:2} ]},
+      { label:'Pass it along', hint:'Not your fight.', outcomes:[ {p:100, text:'You pass it along to another office.', col:-1} ]},
+    ]},
+  { id:'test-recall', tag:'STAFF', title:'{name} is needed back', weight:2,
+    when:()=>state.staff.some(s=>s.peel && s.peel.type==='timesink'),
+    target:()=>rndStaff(s=>s.peel && s.peel.type==='timesink'),
+    text:'Something urgent has come up at the desk, and {name} is the only one who knows the file. They are out handling a routine matter.',
+    choices:[
+      { label:'Call them back', hint:'The matter goes unresolved.', outcomes:[ {p:100, text:'{name} is back at the desk within the hour, slightly resentful.', recall:true, targetMorale:-3} ]},
+      { label:'Let them finish', hint:'The urgent thing waits.', outcomes:[ {p:100, text:'The urgent matter slips for a day.', con:-1} ]},
+    ]},
+];
+
+function eventFill(t, target){
+  const a = state.eventActive;
+  return String(t||'').replace(/\{name\}/g, target ? target.name : 'a staffer').replace(/\{policy\}/g, a && a.policyName ? a.policyName : 'a bill').replace(/\{draft\}/g, a && a.draftName ? a.draftName : 'the current draft');
+}
+function eventPolicy(ev){
+  if(!ev.policy) return null;
+  if(typeof ev.policy==='function') return ev.policy() || null;
+  const [lo,hi] = ev.policy.impact || [1,10];
+  const pool = state.policies.filter(p=>p.status==='available' && p.impact>=lo && p.impact<=hi);
+  return pool.length ? pool[rnd(0,pool.length-1)] : null;
+}
+function evSigned(n){ return (n>0?'+':'−')+Math.abs(n); }
+function evChips(o, target){
+  const c = [], nm = target ? target.name : '';
+  const add = (t, good)=>c.push({t, good});
+  if(o.con) add('Con '+evSigned(o.con), o.con>0);
+  if(o.col) add('Col '+evSigned(o.col), o.col>0);
+  if(o.agency) add('Agency '+evSigned(o.agency), o.agency>0);
+  if(o.morale) add('Morale '+evSigned(o.morale)+' (all)', o.morale>0);
+  if(o.targetMorale) add(nm+' morale '+evSigned(o.targetMorale), o.targetMorale>0);
+  if(o.skill) add('Skill '+evSigned(o.skill)+' (all)', o.skill>0);
+  if(o.targetSkill) add(nm+' skill '+evSigned(o.targetSkill), o.targetSkill>0);
+  if(o.showLoyalty && o.loyalty) add('Loyalty '+evSigned(o.loyalty)+' (all)', o.loyalty>0);
+  if(o.showLoyalty && o.targetLoyalty) add(nm+' loyalty '+evSigned(o.targetLoyalty), o.targetLoyalty>0);
+  if(o.draftDays) add('Draft '+evSigned(o.draftDays)+' days', o.draftDays>0);
+  if(o.boost){
+    const bo = o.boost;
+    if(bo.per) Object.keys(bo.per).forEach(k=>add(({vision:'Vision',research:'Research',precision:'Precision',publicity:'Publicity'})[k]+' '+evSigned(bo.per[k])+'/day for '+bo.days+' days', bo.per[k]>0));
+    else add(evSigned(bo.each)+' in each area per day, '+bo.days+' days', bo.each>0);
+  }
+  if(o.startDraft){
+    const sd = o.startDraft, pn = (state.eventActive && state.eventActive.policyName) || 'a bill';
+    add('New draft: '+pn, true);
+    if(sd.replace && state.eventActive && state.eventActive.draftName) add('Shelves "'+state.eventActive.draftName+'" (progress lost)', false);
+    if(sd.head) add(Math.round(sd.head*100)+'% already done', true);
+    Object.keys(sd.points||{}).forEach(k=>add(({vision:'Vision',research:'Research',precision:'Precision',publicity:'Publicity'})[k]+' '+evSigned(sd.points[k]), sd.points[k]>0));
+  }
+  if(o.cancelDraft) add('Draft cancelled', false);
+  if(o.fire) add(nm+' let go', false);
+  if(o.quit) add(nm+' resigns', false);
+  if(o.recall) add(nm+' recalled', true);
+  (o.chips||[]).forEach(t=>add(t, null));
+  return c;
+}
+function evChipHTML(list){
+  return list.length ? list.map(c=>`<span class="ev-chip ${c.good===true?'good':c.good===false?'bad':''}">${c.t}</span>`).join('') : '<span class="ev-chip">no effect</span>';
+}
+function giveDraft(policyId, sd){
+  startDraft(policyId);                       // normal start: computes requiredDays and par from the current staff
+  const d = state.draft; if(!d) return;
+  const days = Math.round(clamp(sd.head||0,0,0.9) * d.requiredDays), q = sd.quality==null ? 0.8 : sd.quality;
+  d.daysUsed = days; d.freeDays = days;
+  ['vision','research','precision','publicity'].forEach(dim=>{
+    const st = staffByDim(dim);
+    d[dim] += Math.round((st && !st.vacant ? st.skill/2 : 0) * days * q) + ((sd.points||{})[dim]||0);
+  });
+  d.ready = d.daysUsed >= d.requiredDays;
+}
+function applyEventOutcome(o, target){
+  const live = target && !target.vacant;
+  if(o.startDraft && state.eventActive && state.eventActive.policyId){
+    if(state.draft && o.startDraft.replace){
+      // the new legislation takes over: the current draft is shelved (progress lost, no discard penalty, the policy can be started again later)
+      const old = state.policies.find(p=>p.id===state.draft.policyId);
+      if(old) old.status = 'available';
+      log(`Drafting on "${old?old.name:'the current draft'}" is shelved to make room. Its partial progress is lost; it can be started again later.`,'info');
+      state.draft = null;
+    }
+    if(!state.draft) giveDraft(state.eventActive.policyId, o.startDraft);
+  }
+  if(o.con) state.con = clamp(state.con+o.con,0,100);
+  if(o.col) state.col = clamp(state.col+o.col,0,100);
+  if(o.agency) state.agencyRep = clamp(state.agencyRep+o.agency,0,100);
+  state.staff.forEach(s=>{
+    if(s.vacant) return;
+    if(o.morale) s.morale = clamp(s.morale+o.morale,0,100);
+    if(o.loyalty) s.loyalty = clamp(s.loyalty+o.loyalty,0,100);
+    if(o.skill) s.skill = clamp(s.skill+o.skill,0,100);
+  });
+  if(live){
+    if(o.targetMorale) target.morale = clamp(target.morale+o.targetMorale,0,100);
+    if(o.targetLoyalty) target.loyalty = clamp(target.loyalty+o.targetLoyalty,0,100);
+    if(o.targetSkill) target.skill = clamp(target.skill+o.targetSkill,0,100);
+    if(o.recall) target.peel = null;
+  }
+  if(state.draft){
+    if(o.boost){
+      const bo = o.boost, per = bo.per || {vision:bo.each||0, research:bo.each||0, precision:bo.each||0, publicity:bo.each||0};
+      (state.draft.boosts = state.draft.boosts || []).push({per, daysLeft:bo.days, label:bo.label||'Extra help'});
+    }
+    if(o.draftDays){
+      state.draft.daysUsed = Math.max(0, state.draft.daysUsed + o.draftDays);
+      if(o.draftDays>0) state.draft.freeDays = (state.draft.freeDays||0) + o.draftDays;
+      state.draft.ready = state.draft.daysUsed >= state.draft.requiredDays;
+    }
+    if(o.cancelDraft){
+      const pol = state.policies.find(p=>p.id===state.draft.policyId);
+      if(pol) pol.status = 'available';
+      state.draft = null;
+    }
+  }
+  if(live && o.fire) fireStaff(target.id);
+  else if(live && o.quit) removeStaff(target, 'a better offer came along.');
+}
+
+function weightedEvent(pool){
+  const total = pool.reduce((a,e)=>a+(e.weight||1),0);
+  let r = Math.random()*total;
+  for(const e of pool){ r -= (e.weight||1); if(r<=0) return e; }
+  return pool[pool.length-1];
+}
+function rollEvent(){
+  if(!EVENTS_ENABLED || state.gameOver || state.offSession || state.eventActive) return;
+  if(state.eventCooldown>0){ state.eventCooldown--; return; }
+  if(Math.random() >= EVENT_CHANCE) return;
+  const pool = EVENT_DECK.filter(e=>(!e.once || !state.eventsSeen[e.id]) && (!e.when || e.when()) && (!e.target || e.target()) && (!e.policy || eventPolicy(e)));
+  if(pool.length) triggerEvent(weightedEvent(pool).id);
+}
+function triggerEvent(id){
+  const ev = EVENT_DECK.find(e=>e.id===id);
+  if(!ev || state.gameOver) return false;
+  const target = ev.target ? ev.target() : null;
+  if(ev.target && !target) return false;
+  const pol = eventPolicy(ev);
+  if(ev.policy && !pol) return false;
+  state.eventsSeen[id] = (state.eventsSeen[id]||0)+1;
+  state.eventCooldown = EVENT_COOLDOWN;
+  state.eventQueue.push({id, targetId: target ? target.id : null, policyId: pol ? pol.id : null, policyName: pol ? pol.name : null});
+  if(!state.eventActive) showNextEvent();
+  return true;
+}
+function showNextEvent(){
+  const q = state.eventQueue.shift();
+  if(!q){ state.eventActive = null; document.getElementById('event-overlay').classList.remove('show'); render(); return; }
+  const curPol = state.draft ? state.policies.find(p=>p.id===state.draft.policyId) : null;
+  state.eventActive = {id:q.id, targetId:q.targetId, policyId:q.policyId, policyName:q.policyName, draftName: curPol ? curPol.name : null, stage:'choose', choice:null, outcome:null};
+  renderEvent();
+  document.getElementById('event-overlay').classList.add('show');
+  render();
+}
+function renderEvent(){
+  const a = state.eventActive; if(!a) return;
+  const ev = EVENT_DECK.find(e=>e.id===a.id);
+  let target = a.targetId ? state.staff.find(s=>s.id===a.targetId) : null;
+  if(a.stage==='result' && target) target = {name:a.name}; // a fire/quit has emptied the staffer's record; use the remembered name
+  let h = `<div class="ev-tag">${ev.tag||'EVENT'}</div><h2 class="ev-h">${eventFill(ev.title,target)}</h2>`;
+  if(a.stage==='choose'){
+    h += `<p class="ev-text">${eventFill(ev.text,target)}</p>`;
+    ev.choices.forEach((c,i)=>{
+      if(c.show && !c.show()) return; // a choice can be hidden unless its condition holds (e.g. only when a draft is in progress)
+      const multi = c.outcomes.length>1;
+      const outs = c.outcomes.map(o=>`<div class="ev-out">${multi?`<span class="ev-pct">${o.p}%</span>`:''}${evChipHTML(evChips(o,target))}</div>`).join('');
+      h += `<button class="ev-choice" onclick="chooseEvent(${i})"><b>${eventFill(c.label,target)}</b>${c.hint?`<span class="ev-hint">${eventFill(c.hint,target)}</span>`:''}<div class="ev-outs">${outs}</div></button>`;
+    });
+  } else {
+    const o = a.outcome;
+    h += `<p class="ev-result">${eventFill(o.text,target)}</p><div class="ev-out" style="margin-bottom:12px;">${evChipHTML(evChips(o,target))}</div>
+      <div style="text-align:center;"><button class="primary" onclick="finishEvent()">Continue</button></div>`;
+  }
+  document.getElementById('event-body').innerHTML = h;
+}
+function chooseEvent(i){
+  const a = state.eventActive; if(!a || a.stage!=='choose') return;
+  const ev = EVENT_DECK.find(e=>e.id===a.id);
+  const target = a.targetId ? state.staff.find(s=>s.id===a.targetId) : null;
+  const c = ev.choices[i]; if(!c) return;
+  let r = Math.random()*100, o = c.outcomes[c.outcomes.length-1];
+  for(const x of c.outcomes){ r -= x.p; if(r<=0){ o = x; break; } }
+  a.choice = c; a.outcome = o; a.stage = 'result';
+  a.name = target ? target.name : ''; // remember the name: a fire/quit empties the staffer's record
+  applyEventOutcome(o, target);
+  renderEvent();
+  render();
+}
+function finishEvent(){
+  const a = state.eventActive; if(!a || a.stage!=='result') return;
+  const ev = EVENT_DECK.find(e=>e.id===a.id);
+  const fake = {name:a.name};
+  const text = `${eventFill(ev.title,fake)}: ${eventFill(a.choice.label,fake)}. ${eventFill(a.outcome.text,fake)}`;
+  const chips = evChips(a.outcome, fake).map(c=>c.t).join(', ');
+  const net = (a.outcome.con||0)+(a.outcome.col||0)+(a.outcome.morale||0)/5;
+  log(text+(chips?` (${chips})`:''), net>=0 && !a.outcome.fire && !a.outcome.quit && !a.outcome.cancelDraft ? 'info' : 'fail');
+  state.lastResolvedSituations.push({text:text+(chips?` (${chips})`:''), good: net>=0 && !a.outcome.fire && !a.outcome.quit && !a.outcome.cancelDraft});
+  showNextEvent();
+}
+
 /* ================= INIT ================= */
-log('New administration sworn in. Four sessions of 82 legislative days stand between you and the election.','info');
+log('New legislator sworn in. Four sessions of 82 legislative days stand between you and the election.','info');
 render();
 </script>
 </body>

@@ -1,0 +1,2256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Staffer UI: the current version</title>
+<meta name="description" content="An explainer for the current interface of the game Staffer, a turn-based legislative office sim. The real game is playable at the top with a sample office, followed by an illustrated tour of each part of the screen. Also called a UI overview, baseline or current-state sheet.">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#e7e2d4; --paper-dark:#dcd6c4; --ink:#1e1b16; --muted:#6b6355;
+    --rule:#b9b2a0; --rule-dark:#8f8873; --stamp-red:#8b2e2e; --stamp-red-dim:#8b2e2e33;
+    --carbon-blue:#2e4a6b; --carbon-blue-dim:#2e4a6b22; --folder-tan:#c9a66b; --ok-green:#3c5a3c;
+    --purple:#5a3d6b; --purple-dim:#5a3d6b22;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--paper);
+    background-image:repeating-linear-gradient(0deg, transparent, transparent 39px, var(--rule) 40px);
+    color:var(--ink);font-family:'IBM Plex Mono',monospace;font-size:13px;line-height:1.4;}
+  #app{max-width:1180px;margin:0 auto;padding:18px 22px 60px;}
+  .grid{display:grid;grid-template-columns:1.15fr .85fr;gap:16px;}
+  @media (max-width:880px){.grid{grid-template-columns:1fr;}}
+  .panel{border:1px solid var(--ink);background:var(--paper-dark);margin-bottom:16px;}
+  .panel > .ptitle{background:var(--ink);color:var(--paper);font-size:11px;letter-spacing:2px;text-transform:uppercase;padding:6px 10px;display:flex;justify-content:space-between;}
+  .panel > .pbody{padding:12px;}
+  .metrics{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;}
+  .metric{border:1px solid var(--rule-dark);padding:8px;background:var(--paper);}
+  .metric .mlabel{font-size:10px;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase;}
+  .metric .mval{font-size:22px;font-weight:700;margin:2px 0 6px;}
+  .bar{height:8px;background:var(--rule);position:relative;overflow:hidden;}
+  .bar > i{display:block;height:100%;background:var(--carbon-blue);transition:width .4s ease;}
+  .bar.danger > i{background:var(--stamp-red);}
+  .bar.warn > i{background:var(--folder-tan);}
+  .metric .mdelta{font-size:10px;color:var(--muted);margin-top:3px;}
+  table{width:100%;border-collapse:collapse;font-size:12px;}
+  th{text-align:left;font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--rule-dark);padding:4px 4px 6px;}
+  td{padding:6px 4px;border-bottom:1px solid var(--rule);vertical-align:top;}
+  .portrait{border:1px solid var(--ink);flex-shrink:0;display:block;}
+  /* Bullpen: staff seen across the room from the member's desk (the paper panels below) */
+  #bullpen{background:#cfc8b4;border-bottom:4px solid var(--ink);}
+  .bp-wall{height:34px;background:linear-gradient(#d8d1bd,#c4bda8);border-bottom:6px solid #8f8873;}
+  .controlbar{display:flex;align-items:center;gap:18px;background:var(--ink);color:var(--paper);padding:10px 16px;margin-bottom:16px;border:1px solid var(--ink);}
+  .controlbar button{font-size:13px;padding:10px 18px;white-space:nowrap;}
+  .wallcal{width:58px;flex-shrink:0;background:#f6f1e2;border:1px solid #6b6355;box-shadow:0 2px 4px #0006;text-align:center;font-family:'Special Elite',monospace;color:var(--ink);transition:transform .15s ease;}
+  .wallcal.press{transform:scale(.92);}
+  .wc-top{background:var(--stamp-red);height:9px;display:flex;justify-content:space-around;align-items:center;}
+  .wc-top span{width:4px;height:4px;border-radius:50%;background:#f6f1e2;opacity:.85;}
+  .wc-num{font-size:26px;font-weight:700;line-height:1;margin-top:3px;}
+  .wc-of{font-size:7px;letter-spacing:1.5px;color:var(--stamp-red);margin:1px 0 4px;}
+  .ctl-mid{flex:1;min-width:0;}
+  .ctl-label{display:flex;justify-content:space-between;font-size:10px;letter-spacing:2px;color:#bbb;margin-bottom:4px;}
+  .termtrack{position:relative;height:10px;background:#4a463d;border:1px solid #6b6355;}
+  .termtrack i{display:block;height:100%;width:0;background:#c0503f;transition:width .4s ease;}
+  .termtrack::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0,transparent calc(25% - 1px),#f6f1e255 calc(25% - 1px),#f6f1e255 25%);pointer-events:none;}
+  .controlbar .hint{font-size:10px;color:#bbb;margin-top:5px;}  .bp-floor{background:repeating-linear-gradient(90deg,#a39c86 0,#a39c86 78px,#968f79 79px,#a39c86 80px);padding:6px 16px 14px;}
+  .bp-row{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:14px;}
+  @media (max-width:880px){.bp-row{grid-template-columns:repeat(2,1fr);}}
+  .station{position:relative;display:flex;flex-direction:column;align-items:center;}
+  .seat{position:relative;width:130px;height:92px;display:flex;align-items:flex-end;justify-content:center;}
+  .seat .chair{position:absolute;bottom:0;left:50%;transform:translateX(-50%);}
+  .seat{height:124px;}
+  .seat .person{position:absolute;bottom:-2px;left:50%;transform:translateX(-50%);z-index:1;}
+  .seat .person.slump{bottom:-6px;}
+  .seat .chair{opacity:.9;}
+  .laptop{position:absolute;left:50%;top:0;transform:translate(-50%,-90%);width:58px;height:38px;z-index:4;background:linear-gradient(#a9a498,#8c877b);border:1px solid #5f5a50;border-radius:4px 4px 1px 1px;box-shadow:0 2px 0 #4a463d;}
+  .laptop::before{content:"";position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:#c9c4b6;opacity:.8;}
+  .laptop .led{position:absolute;right:4px;top:3px;width:5px;height:5px;border-radius:50%;background:#555;}
+  .laptop .led.green{background:#4fc76a;box-shadow:0 0 5px #4fc76a;}
+  .laptop .led.amber{background:#d9a441;}
+  .laptop .led.red{background:#c24a3a;}
+  .laptop .led.off{background:#555;}
+  .seat .pop{position:absolute;top:56px;left:calc(50% + 40px);z-index:6;background:var(--paper);border:1px solid var(--ink);padding:0 5px;font-size:12px;font-weight:700;color:var(--ok-green);pointer-events:none;animation:popfloat 1.6s ease-out forwards;}
+  @keyframes popfloat{0%{opacity:0;transform:translateY(10px);}15%{opacity:1;}70%{opacity:1;}100%{opacity:0;transform:translateY(-14px);}}
+  .mf-in{position:absolute;left:0;top:0;transform-origin:0 0;}
+  .mf img{display:block;max-width:none;}
+  .mf-body,.mf-head{position:absolute;left:0;top:0;width:100%;height:100%;}
+  .mf-arm{position:absolute;width:171px;height:142px;}
+  .mf-arm.l{transform-origin:100% 0;transform:rotate(calc(var(--a) * -1deg));}
+  .mf-arm.r{transform-origin:0 0;transform:rotate(calc(var(--a) * 1deg));}
+  .mf-flip{position:relative;width:171px;height:142px;}
+  .mf-arm.typing.l{animation:typel 1.4s ease-in-out infinite;}
+  .mf-arm.typing.r{animation:typer 1.4s ease-in-out infinite .7s;}
+  @keyframes typel{0%,100%{transform:rotate(calc(var(--a) * -1deg));}50%{transform:rotate(calc(var(--a) * -1deg - 2deg));}}
+  @keyframes typer{0%,100%{transform:rotate(calc(var(--a) * 1deg));}50%{transform:rotate(calc(var(--a) * 1deg + 2deg));}}
+  .seat .zzz{position:absolute;top:0;right:4px;z-index:2;font-family:'Special Elite',monospace;color:var(--muted);font-size:12px;}
+  .deskwrap{perspective:360px;width:100%;margin-top:-2px;position:relative;z-index:3;}
+  .desktop{transform:rotateX(10deg);transform-origin:50% 100%;background:linear-gradient(#d3b177,#c0975a);border:1px solid var(--ink);border-bottom:5px solid #7a5a2e;padding:3px 6px 4px;box-shadow:0 5px 6px #0003;}
+  .desktop.empty{background:linear-gradient(#bfb6a0,#aca58f);}
+  .nameplate{background:#efe6c9;border:1px solid #8a7650;border-radius:3px;padding:3px 8px 4px;text-align:center;box-shadow:inset 0 0 0 2px #f6efd8,0 1px 0 #7a5a2e;}
+  .np-name{font-family:'Special Elite',monospace;font-size:15px;line-height:1.15;color:var(--ink);}
+  .np-empty{color:#8a7650;font-size:13px;}
+  .np-role{font-size:9px;letter-spacing:1.6px;text-transform:uppercase;color:#6b5a3a;margin-top:1px;}
+  .dk-strip{display:flex;align-items:center;gap:0;font-size:10px;margin:5px 0 4px;flex-wrap:wrap;}
+  .dk-strip > span{padding:0 9px;border-left:1px solid #8a7650;}
+  .dk-strip > span:first-child{padding-left:0;border-left:none;}
+  .dk-strip > .status-tag{margin-left:auto;padding:1px 5px;border:1px solid var(--ink);font-size:9px;}
+  .dk-morale{display:inline-flex;align-items:center;gap:5px;}
+  .dk-morale .minibar{width:46px;height:8px;flex:none;background:#efe6c9;border:1px solid #5a4520;}
+  .dk-morale .minibar>i{background:#3c5a3c;}
+  .dk-morale .minibar.mid>i{background:#c27d1a;}
+  .dk-morale .minibar.low>i{background:#8b2e2e;}
+  .np-trait{display:inline-block;margin-left:7px;background:var(--purple);color:#fff;font-size:9px;font-weight:700;letter-spacing:.8px;padding:0 7px;border-radius:9px;vertical-align:middle;cursor:help;}
+  .np-clash{margin-left:8px;font-size:10px;letter-spacing:0;text-transform:none;}
+  .dk-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;}
+  .dk-actions .fire{grid-column:3;}
+  .dk-actions button{padding:2px 4px;font-size:9px;width:100%;white-space:nowrap;}
+  .dk-cands{display:flex;flex-direction:column;gap:3px;}
+  .dk-cands button{font-size:9px;text-align:left;}
+  .away-note{font-size:10px;font-style:italic;color:#4a3a1e;}
+  .staffcell{display:flex;gap:8px;align-items:center;}
+  .staffname{font-weight:700;}
+  .staffrole{font-size:10px;color:var(--muted);text-transform:capitalize;}
+  .trait-tag{font-size:8px;color:var(--purple);border:1px solid var(--purple);padding:0 3px;margin-left:4px;text-transform:uppercase;}
+  .minibar{width:60px;height:6px;background:var(--rule);position:relative;display:inline-block;vertical-align:middle;margin-right:4px;}
+  .minibar>i{display:block;height:100%;background:var(--carbon-blue);}
+  .minibar.low>i{background:var(--stamp-red);}
+  .minibar.mid>i{background:var(--folder-tan);}
+  .status-tag{display:inline-block;font-size:9px;letter-spacing:1px;text-transform:uppercase;padding:2px 5px;border:1px solid var(--ink);}
+  .status-idle{background:var(--paper);}
+  .status-working{background:var(--carbon-blue);color:var(--paper);}
+  .status-benched{background:var(--stamp-red);color:var(--paper);}
+  .status-peeled{background:var(--folder-tan);}
+  .peelrow{margin-top:4px;display:flex;gap:4px;flex-wrap:wrap;}
+  .tierhead{display:flex;justify-content:space-between;align-items:center;background:var(--folder-tan);padding:4px 8px;font-size:10px;letter-spacing:1px;text-transform:uppercase;margin-top:10px;border:1px solid var(--ink);}
+  .tierhead:first-child{margin-top:0;}
+  .policy-row{display:flex;justify-content:space-between;align-items:center;padding:5px 8px;border:1px solid var(--rule-dark);border-top:none;font-size:11px;background:var(--paper);gap:8px;}
+  .policy-row.drafting{background:var(--carbon-blue-dim);}
+  .policy-row.passed{background:#3c5a3c22;color:var(--ok-green);}
+  .policy-row.passed .pname{text-decoration:line-through;}
+  .policy-row.failed{background:var(--stamp-red-dim);color:var(--stamp-red);}
+  .pname{flex:1;}
+  .pimpact{font-size:9px;border:1px solid currentColor;padding:1px 4px;flex-shrink:0;}
+  .advisory{font-size:9px;color:var(--muted);display:block;margin-top:1px;}
+  button{font-family:'IBM Plex Mono',monospace;background:var(--paper);border:1px solid var(--ink);padding:3px 7px;font-size:10px;letter-spacing:.5px;cursor:pointer;text-transform:uppercase;}
+  button:hover:not(:disabled){background:var(--ink);color:var(--paper);}
+  button:disabled{opacity:.35;cursor:not-allowed;}
+  button.primary{background:var(--carbon-blue);color:var(--paper);border-color:var(--carbon-blue);}
+  button.primary:hover:not(:disabled){background:var(--ink);}
+  button.danger{background:var(--stamp-red);color:var(--paper);border-color:var(--stamp-red);}
+  button.danger:hover:not(:disabled){background:var(--ink);}
+  button.gold{background:var(--folder-tan);border-color:var(--folder-tan);}
+  .draftpanel .dline{display:flex;justify-content:space-between;font-size:11px;margin:6px 0 2px;}
+  .dimgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px;}
+  .dimgrid div{border:1px solid var(--rule-dark);background:var(--paper);padding:4px;text-align:center;}
+  .dimgrid .dv{font-size:14px;font-weight:700;}
+  .dimgrid .dl{font-size:8px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;}
+  .quadhint{font-size:10px;color:var(--muted);margin-top:8px;border-top:1px dashed var(--rule-dark);padding-top:6px;}
+  .decisionrow{margin-top:10px;text-align:center;}
+  .noaction{color:var(--muted);font-style:italic;}
+  .proposal-box{border:1px solid var(--purple);background:var(--purple-dim);padding:8px;}
+  .situation-cards{display:flex;flex-direction:column;gap:8px;}
+  .timesink-box{border:1px solid var(--folder-tan);background:#c9a66b22;padding:8px;font-size:11px;}
+  .deadline{font-size:10px;color:var(--stamp-red);margin-top:4px;}
+  #log{max-height:170px;overflow-y:auto;font-size:11px;display:flex;flex-direction:column-reverse;}
+  #log .entry{padding:3px 0;border-bottom:1px dotted var(--rule-dark);}
+  #log .entry.pass{color:var(--ok-green);}
+  #log .entry.fail{color:var(--stamp-red);}
+  #log .entry .tag{color:var(--muted);margin-right:6px;}
+  #result-overlay{position:fixed;inset:0;background:#000000a0;display:none;align-items:center;justify-content:center;z-index:60;padding:16px;}
+  #result-overlay.show{display:flex;}
+  #result-modal{background:var(--paper);border:3px double var(--ink);max-width:560px;width:100%;padding:20px 22px;max-height:92vh;overflow:auto;}
+  .rs-stamp{display:inline-block;font-family:'Special Elite',monospace;font-size:26px;letter-spacing:3px;border:3px solid currentColor;padding:2px 14px;transform:rotate(-3deg);}
+  .rs-stamp.pass{color:var(--ok-green);}
+  .rs-stamp.fail{color:var(--stamp-red);}
+  .rs-policy{font-weight:700;font-size:14px;margin-top:10px;}
+  .rs-quad{font-size:11px;color:var(--muted);margin-top:2px;}
+  .rs-chips{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:10px 0 12px;}
+  .rs-chip{border:1px solid var(--ink);padding:2px 8px;font-size:11px;background:var(--paper-dark);}
+  .rs-chip.up{color:var(--ok-green);border-color:var(--ok-green);}
+  .rs-chip.down{color:var(--stamp-red);border-color:var(--stamp-red);}
+  .rs-table td{vertical-align:middle;}
+  .attbar{height:7px;background:var(--rule);width:100px;}
+  .attbar>i{display:block;height:100%;background:var(--carbon-blue);}
+  .attnote{font-size:10px;color:var(--muted);margin-top:2px;}
+  .pips{letter-spacing:1px;font-size:11px;color:var(--ok-green);}
+  .pips.p0{color:var(--muted);}
+  .tierup{font-size:10px;font-weight:700;color:var(--purple);margin-top:2px;}  #modal-overlay{position:fixed;inset:0;background:#00000090;display:none;align-items:center;justify-content:center;z-index:50;}
+  #modal-overlay.show{display:flex;}
+  #modal{background:var(--paper);border:3px double var(--ink);max-width:460px;width:90%;padding:24px;text-align:center;}
+  #modal h2{font-family:'Special Elite',monospace;margin-top:0;}
+  #modal .final-metrics{display:flex;justify-content:space-around;margin:16px 0;font-size:12px;}
+
+  /* ===== EXPERIMENT: full-screen two-column layout (office left, working sidebar right) ===== */
+  html,body{height:100%;}
+  body{overflow:hidden;}
+  #game{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(380px,1fr);height:100vh;}
+  #stage{display:flex;flex-direction:column;min-width:0;min-height:0;border-right:4px solid var(--ink);
+    background:repeating-linear-gradient(90deg,#a39c86 0,#a39c86 78px,#968f79 79px,#a39c86 80px);} /* one continuous office floor/wall pattern behind bubbles and staff */
+  #approval-row{flex:none;display:flex;align-items:center;justify-content:space-evenly;gap:16px;padding:14px 20px 12px;
+    background:none;}
+  .bubblewrap{display:flex;flex-direction:column;align-items:center;text-align:center;max-width:240px;}
+  .bubble{position:relative;width:128px;height:128px;border-radius:50%;border:3px solid var(--ink);background:#f6f1e2;overflow:hidden;box-shadow:0 3px 7px #0003;}
+  .bubble::after{content:"";position:absolute;left:16%;top:9%;width:30%;height:16%;border-radius:50%;background:#ffffff88;transform:rotate(-30deg);pointer-events:none;}
+  .b-fill{position:absolute;left:0;right:0;bottom:0;height:60%;background:var(--carbon-blue);opacity:.88;transition:height .7s ease,background .3s;}
+  .b-fill::before{content:"";position:absolute;left:-15%;right:-15%;top:-7px;height:14px;border-radius:50%;background:inherit;}
+  .b-fill.warn{background:var(--folder-tan);}
+  .b-fill.danger{background:var(--stamp-red);}
+  .b-tick{position:absolute;left:0;right:0;border-top:1px dashed var(--ink);opacity:.45;pointer-events:none;}
+  .b-tick-red{border-top-color:var(--stamp-red);opacity:.8;}
+  .b-val{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:'Special Elite',monospace;font-size:34px;color:var(--ink);text-shadow:0 0 5px #f6f1e2,0 0 5px #f6f1e2,0 0 5px #f6f1e2;z-index:2;}
+  .b-label{margin-top:8px;font-size:11px;letter-spacing:2px;text-transform:uppercase;font-weight:700;}
+  .b-note{font-size:9px;color:var(--muted);margin-top:2px;}
+  .b-status{font-family:'Special Elite',monospace;font-size:11px;letter-spacing:3px;color:var(--stamp-red);border:2px solid var(--stamp-red);padding:3px 10px;transform:rotate(-4deg);white-space:nowrap;}
+  #bullpen{flex:1;min-height:0;display:flex;flex-direction:column;border-bottom:none;}
+  #bullpen{background:none;}
+  #bullpen .bp-floor{flex:1;min-height:0;display:flex;padding:14px 20px;background:none;}
+  #bullpen .bp-row{flex:1;max-width:none;margin:0;display:grid;grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(2,1fr);gap:6px 20px;--zoom:1;}
+  #bullpen .station{width:330px;place-self:center;transform:scale(var(--zoom));transform-origin:center center;}
+  .controlbar{flex:none;margin:0;border-width:4px 0 0 0;border-color:var(--ink);}
+  #sidebar{display:flex;flex-direction:column;min-height:0;overflow-y:auto;padding:14px;background:var(--paper);
+    background-image:repeating-linear-gradient(0deg,transparent,transparent 39px,var(--rule) 40px);}
+  #sidebar .panel{flex:none;margin-bottom:12px;}
+  #sidebar .panel.grow{flex:1 1 260px;min-height:200px;display:flex;flex-direction:column;}
+  #sidebar .panel.grow > .pbody{flex:1;min-height:0;overflow-y:auto;}
+  #sidebar .panel.memo #log{max-height:150px;}
+  @media (max-width:1000px){
+    body{overflow:auto;}
+    #game{display:block;height:auto;}
+    #stage{border-right:none;}
+    #bullpen .bp-row{grid-template-rows:none;}
+    #sidebar{overflow:visible;}
+  }
+
+  /* ===== Responsive scaling ===== */
+  /* Short screens (e.g. 1366x768 laptops leave ~650px of viewport): compact the chrome so the staff keep a readable size */
+  @media (min-width:1001px) and (max-height:820px){
+    #approval-row{padding:8px 16px;}
+    .bubblewrap{display:grid;grid-template-columns:auto auto;column-gap:12px;text-align:left;max-width:none;align-items:center;}
+    .bubble{width:86px;height:86px;grid-row:1 / span 2;}
+    .b-val{font-size:24px;}
+    .b-label{margin:0;align-self:end;font-size:10px;}
+    .b-note{align-self:start;margin-top:2px;max-width:150px;}
+    .b-status{font-size:9px;padding:2px 7px;}
+    #bullpen .bp-floor{padding:8px 14px;}
+    .controlbar{padding:6px 14px;gap:14px;}
+    .controlbar button{padding:8px 14px;font-size:12px;}
+    .wallcal{width:44px;}
+    .wc-num{font-size:20px;}
+    .wc-of{display:none;}
+    .controlbar .hint{display:none;}
+    #sidebar{padding:10px;}
+    #sidebar .panel{margin-bottom:8px;}
+    .panel > .pbody{padding:8px;}
+    .panel > .ptitle{padding:4px 8px;}
+  }
+  @media (min-width:1001px) and (max-height:640px){
+    .bubble{width:70px;height:70px;}
+    .b-val{font-size:20px;}
+    .b-note{display:none;}
+  }
+  /* Stacked layouts: one scrolling page; station rows are sized from the scale factor */
+  @media (max-width:1000px){
+    #bullpen .bp-row{grid-template-rows:none;grid-auto-rows:calc(250px * var(--zoom));}
+  }
+  /* Phones (<=700px): two tabs. "Office" = staff in a compact 2x2 (no scaling, desks reflow narrow).
+     "Desk" = Situations / Draft / Ledger / Memo. Approval readout + tabs stay at the top; Advance Day stays at the bottom. */
+  #mobile-tabs{display:none;}
+  @media (max-width:700px){
+    #game{padding-top:98px;}
+    #approval-row{position:fixed;top:0;left:0;right:0;z-index:26;height:58px;padding:6px 8px;gap:4px;justify-content:space-evenly;border-bottom:3px solid var(--ink);background:#a39c86;}
+    .bubblewrap{display:grid;grid-template-columns:auto auto;column-gap:7px;text-align:left;max-width:none;align-items:center;}
+    .bubble{width:44px;height:44px;border-width:2px;grid-row:1 / span 2;}
+    .b-val{font-size:13px;}
+    .b-label{margin:0;align-self:end;font-size:8px;letter-spacing:.5px;max-width:92px;line-height:1.15;}
+    .b-note,.b-status{display:none;}
+    #mobile-tabs{display:flex;position:fixed;top:58px;left:0;right:0;z-index:26;height:40px;background:var(--ink);}
+    #mobile-tabs button{flex:1;border:0;border-right:1px solid #4a463d;background:transparent;color:#bbb;font-size:13px;letter-spacing:2px;padding:0;position:relative;}
+    #mobile-tabs button:last-child{border-right:0;}
+    #mobile-tabs button.on{background:var(--paper);color:var(--ink);font-weight:700;}
+    #mobile-tabs button:hover:not(:disabled){background:inherit;color:inherit;}
+    #desk-badge{display:none;position:absolute;top:8px;right:calc(50% - 40px);width:9px;height:9px;border-radius:50%;background:var(--stamp-red);box-shadow:0 0 0 2px var(--ink);}
+    body[data-tab="desk"] #bullpen{display:none;}
+    body[data-tab="office"] #sidebar{display:none;}
+    #bullpen .bp-floor{padding:8px 6px 76px;}
+    #bullpen .bp-row{grid-template-columns:repeat(2,1fr);grid-template-rows:none;grid-auto-rows:auto;gap:10px 6px;}
+    #bullpen .station{width:auto;transform:none;place-self:stretch;}
+    .seat{width:100%;}
+    .np-name{font-size:13px;}
+    .np-role{letter-spacing:.8px;font-size:8px;}
+    .dk-strip{font-size:9px;gap:4px;}
+    .dk-strip > span{padding:0 5px;}
+    .dk-morale .minibar{width:30px;}
+    .dk-actions button{font-size:8px;padding:5px 1px;}
+    .controlbar{position:fixed;left:0;right:0;bottom:0;z-index:30;padding:8px 10px;gap:10px;border-width:3px 0 0 0;}
+    .controlbar .hint,.wc-of{display:none;}
+    .wallcal{width:44px;}
+    .wc-num{font-size:20px;}
+    .controlbar button{padding:10px 12px;font-size:12px;}
+    #sidebar{padding:10px 10px 90px;min-height:calc(100vh - 98px);}
+    #result-modal{padding:14px;}
+  }
+
+  /* ===== End-of-term dread (peripheral only; never intercepts clicks) ===== */
+  /* --dread (0..1) is set by updateDread(): time-to-term-end x how unpopular you are. --dread-period is the heartbeat length. */
+  #dread{position:fixed;inset:0;pointer-events:none;z-index:40;opacity:0;transition:opacity 1.5s ease;--dread:0;--dread-period:2.6s;}
+  #dread.on{opacity:1;}
+  #dread.flick{filter:brightness(1.7);}
+  .dread-vignette,.dread-edge,.dread-creep{position:absolute;inset:0;}
+  .dread-vignette{
+    background:radial-gradient(ellipse at center, transparent calc(80% - var(--dread) * 42%), rgba(40,0,0,calc(var(--dread) * .62)) 100%);
+    animation:dreadBeat var(--dread-period) ease-in-out infinite;}
+  .dread-edge{
+    box-shadow:inset 0 0 calc(30px + var(--dread) * 150px) calc(var(--dread) * 20px) rgba(130,12,12,calc(var(--dread) * .5));
+    animation:dreadBeat var(--dread-period) ease-in-out infinite;animation-delay:calc(var(--dread-period) * .08);}
+  .dread-creep{
+    background:
+      radial-gradient(circle at 0% 0%,   rgba(20,0,0,calc(var(--dread) * .75)) 0, transparent calc(14% + var(--dread) * 26%)),
+      radial-gradient(circle at 100% 0%, rgba(20,0,0,calc(var(--dread) * .75)) 0, transparent calc(14% + var(--dread) * 26%)),
+      radial-gradient(circle at 0% 100%, rgba(20,0,0,calc(var(--dread) * .75)) 0, transparent calc(14% + var(--dread) * 26%)),
+      radial-gradient(circle at 100% 100%, rgba(20,0,0,calc(var(--dread) * .75)) 0, transparent calc(14% + var(--dread) * 26%));
+    animation:dreadCreep calc(var(--dread-period) * 3.2) ease-in-out infinite;}
+  @keyframes dreadBeat{ /* a double "lub-dub" beat, then rest */
+    0%,100%{opacity:.62;} 9%{opacity:1;} 17%{opacity:.7;} 27%{opacity:.95;} 40%{opacity:.62;}}
+  @keyframes dreadCreep{0%,100%{transform:scale(1);opacity:.75;} 50%{transform:scale(1.06);opacity:1;}}
+  @media (prefers-reduced-motion: reduce){
+    .dread-vignette,.dread-edge,.dread-creep{animation:none;}
+    #dread.flick{filter:none;}
+  }
+  .agencyrow{display:flex;align-items:center;gap:8px;font-size:10px;margin:0 0 8px;padding-bottom:6px;border-bottom:1px dashed #8a7650;}
+  .agencyrow .ag-track{flex:1;height:7px;background:#d8cfb6;border:1px solid #8a7650;}
+  .agencyrow .ag-track i{display:block;height:100%;width:0;background:#6d6a8f;transition:width .4s ease;}
+  #off-overlay{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;z-index:55;padding:12px;}
+  #off-overlay.show{display:flex;}
+  #event-overlay{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;z-index:57;padding:12px;}
+  #event-overlay.show{display:flex;}
+  #event-modal{background:var(--paper);border:3px solid var(--ink);max-width:600px;width:100%;max-height:92vh;overflow:auto;padding:18px 22px;}
+  .ev-tag{display:inline-block;font-family:'Special Elite',monospace;font-size:10px;letter-spacing:2px;color:var(--paper);background:var(--ink);padding:2px 8px;margin-bottom:6px;}
+  .ev-h{font-family:'Special Elite',monospace;font-size:19px;margin:0 0 8px;}
+  .ev-text{font-size:13px;line-height:1.55;margin:0 0 12px;}
+  .ev-choice{display:block;width:100%;text-align:left;margin:8px 0;padding:9px 12px;white-space:normal;}
+  .ev-choice b{font-size:13px;}
+  .ev-choice .ev-hint{display:block;font-size:11px;font-weight:400;margin-top:2px;color:#5a5240;line-height:1.4;}
+  .ev-outs{margin-top:6px;}
+  .ev-out{font-size:11px;font-weight:400;margin-top:4px;display:flex;flex-wrap:wrap;gap:4px;align-items:center;}
+  .ev-out .ev-pct{font-weight:700;min-width:34px;}
+  .ev-chip{display:inline-block;font-size:10px;font-weight:700;padding:1px 6px;border:1px solid #8a7650;background:#d8cfb6;color:var(--ink);}
+  .ev-chip.good{border-color:var(--ok-green);color:var(--ok-green);}
+  .ev-chip.bad{border-color:var(--stamp-red);color:var(--stamp-red);}
+  .ev-result{font-size:13px;line-height:1.55;margin:6px 0 10px;}
+  #off-modal{background:var(--paper);border:3px solid var(--ink);max-width:660px;width:100%;max-height:92vh;overflow:auto;padding:18px 22px;}
+  .off-h{font-family:'Special Elite',monospace;font-size:20px;letter-spacing:1px;margin:0 0 2px;text-align:center;}
+  .off-sub{text-align:center;font-size:11px;color:#6b6355;margin-bottom:10px;}
+  .off-track{display:block;width:100%;text-align:left;margin:7px 0;padding:9px 12px;white-space:normal;}
+  .off-track b{font-size:13px;}
+  .off-track span{display:block;font-size:11px;font-weight:400;margin-top:3px;line-height:1.4;}
+  .off-result{font-size:12px;line-height:1.5;margin:10px 0;}
+  .off-result table{width:100%;border-collapse:collapse;font-size:11px;margin-top:6px;}
+  .off-result td{padding:4px 6px;border-top:1px solid #8a765055;}
+  .seat .pop.hic{color:#fff;background:var(--stamp-red);border-color:var(--stamp-red);animation:hicfloat 1.9s ease-out forwards;}
+  @keyframes hicfloat{0%{opacity:0;transform:translateY(8px);}10%{opacity:1;transform:translateX(-3px);}20%{transform:translateX(3px);}30%{transform:translateX(-2px);}40%{transform:translateX(0);}75%{opacity:1;}100%{opacity:0;transform:translateY(-12px);}}
+  .setbacks{font-size:11px;margin:6px 0 0;color:#5a5240;}
+  .setbacks b{color:var(--stamp-red);}
+  .rs-post{margin-top:10px;padding:8px 10px;border:1px solid var(--stamp-red);background:var(--stamp-red-dim);font-size:12px;line-height:1.5;}
+  .rs-post-h{font-family:'Special Elite',monospace;letter-spacing:2px;font-size:11px;color:var(--stamp-red);margin-bottom:3px;}
+  .rs-post-by{font-size:11px;color:#5a5240;margin-top:3px;}
+  .rs-post ul{margin:5px 0 0 16px;padding:0;}
+
+  /* ===== explainer sheet around the game (not part of the game) ===== */
+  html{height:auto;} body{height:auto;overflow:auto;overflow-x:clip;}
+  #bar{display:flex;flex-wrap:wrap;gap:7px 10px;align-items:center;background:#f6f1e2;border-bottom:4px solid var(--ink);padding:7px 16px;font:15px/1.3 'IBM Plex Sans',sans-serif;}
+  #bar h1{font:17px/1.2 'Special Elite',monospace;margin:0 auto 0 0;}
+  #bar button{font-size:13px;min-height:34px;padding:4px 10px;text-transform:none;letter-spacing:0;}
+  #game{height:calc(100vh - 53px);min-height:600px;transform:translateZ(0);}
+  #sheet{background:#f6f1e2;border-top:4px solid var(--ink);padding:46px 18px 60px;font:16px/1.55 'IBM Plex Sans',sans-serif;}
+  #sheet>div{max-width:1160px;margin:auto;}
+  #sheet h2{font:34px/1.1 'Special Elite',monospace;margin:0 0 10px;}
+  #sheet h3{font:22px/1.2 'Special Elite',monospace;margin:0 0 6px;}
+  #sheet p{margin:0 0 8px;max-width:66ch;} #sheet section{margin-top:44px;}
+  #sheet img{display:block;width:100%;height:auto;border:1px solid var(--ink);box-shadow:0 5px 9px -3px #0005;}
+  #sheet ul{margin:6px 0 0;padding-left:20px;} #sheet li{margin-bottom:6px;max-width:64ch;}
+  .r{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:30px;align-items:center;margin-top:30px;}
+  .r.flip{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);} .r.flip>img{order:2;}
+  .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:30px;align-items:start;}
+  .six{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;margin-top:14px;} .six figure,.pops figure{margin:0;} #sheet figcaption{margin-top:7px;font-size:15px;line-height:1.35;} #sheet figcaption b{display:block;}
+  .pops{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin-top:16px;align-items:start;}
+  .phone{display:grid;grid-template-columns:200px 200px minmax(0,1fr);gap:26px;align-items:center;}
+  @media(max-width:1000px){#game{height:auto;min-height:0;}}
+  @media(max-width:700px){.r,.r.flip,.two,.pops{grid-template-columns:minmax(0,1fr);gap:16px;}.r.flip>img{order:0;}.six{grid-template-columns:repeat(2,minmax(0,1fr));}.phone{grid-template-columns:1fr 1fr;}.phone>div{grid-column:1/-1;}#bar button{min-height:44px;}#bar h1{width:100%;}#sheet h2{font-size:28px;}#game{min-height:620px;}}
+</style>
+</head>
+
+
+
+<body data-tab="office">
+<header id="bar"><h1>Staffer UI, current version</h1><span>This is the real game with a sample office. Show:</span>
+<button data-demo="pass">A bill passing</button><button data-demo="fail">A bill failing</button><button data-demo="tired">A worn-out office</button><button data-demo="reset">Start again</button></header>
+<div id="game">
+
+  <!-- Phones only (<=700px): switch between the Office and the Desk. Hidden everywhere else by CSS. -->
+  <nav id="mobile-tabs">
+    <button id="tab-office" class="on" onclick="setTab('office')">Office</button>
+    <button id="tab-desk" onclick="setTab('desk')">Desk<i id="desk-badge" title="Something needs your attention"></i></button>
+  </nav>
+
+  <!-- LEFT: the office (approval bubbles above, 2x2 staff, term progress + advance below) -->
+  <section id="stage">
+    <div id="approval-row">
+      <div class="bubblewrap">
+        <div class="bubble" id="conbubble" title="Majority at the election (end of Year 4) wins the term. Below 15% is an immediate loss.">
+          <div class="b-fill" id="confill"></div>
+          <div class="b-tick" style="bottom:50%"></div>
+          <div class="b-tick b-tick-red" style="bottom:15%"></div>
+          <div class="b-val" id="conval">60%</div>
+        </div>
+        <div class="b-label">Constituent Approval</div>
+        <div class="b-note">Win: majority at the election · Lose: below 15%</div>
+      </div>
+      <div class="b-status"><span id="statusline">TERM IN PROGRESS</span></div>
+      <div class="bubblewrap">
+        <div class="bubble" id="colbubble" title="Backing from your colleagues; needed to pass major agendas.">
+          <div class="b-fill" id="colfill"></div>
+          <div class="b-val" id="colval">60%</div>
+        </div>
+        <div class="b-label">Colleague Approval</div>
+        <div class="b-note">Backing needed to pass your agenda</div>
+      </div>
+    </div>
+
+    <div id="bullpen">
+      <div class="bp-floor"><div class="bp-row" id="bullpen-desks"></div></div>
+    </div>
+
+    <div class="controlbar">
+      <div class="wallcal" id="daystamp" title="Legislative day within the current session (weekends do not count)">
+        <div class="wc-top"><span></span><span></span></div>
+        <div class="wc-num" id="daynum">1</div>
+        <div class="wc-of" id="wcof">OF 82 · YR 1</div>
+      </div>
+      <div class="ctl-mid">
+        <div class="ctl-label"><span id="termlabel">TERM PROGRESS</span><span id="termpct">0%</span></div>
+        <div class="termtrack" title="Term progress"><i id="termfill"></i></div>
+        <div class="hint" id="advancehint">Advance the clock whenever you're ready.</div>
+      </div>
+      <button class="gold" id="workbtn" style="display:none" onclick="advanceDay(true)" title="Output +30% today, but everyone working loses extra morale">Work the Weekend</button>
+      <button class="primary" id="advancebtn" onclick="advanceDay()">Advance Day →</button>
+    </div>
+  </section>
+
+  <!-- RIGHT: working sidebar -->
+  <aside id="sidebar">
+    <div class="panel">
+      <div class="ptitle"><span>Situations</span><span id="propstate">—</span></div>
+      <div class="pbody"><div class="agencyrow" title="How the executive branch regards your office. Raised by Grovel in the Off Session. Its effects are not designed yet."><span>Agency Reputation</span><span class="ag-track"><i id="agencyfill"></i></span><b id="agencyval">40</b></div><div id="proposalpanel"></div></div>
+    </div>
+
+    <div class="panel draftpanel">
+      <div class="ptitle"><span>Current Draft</span><span id="actiontype">—</span></div>
+      <div class="pbody" id="actionpanel"></div>
+    </div>
+
+    <div class="panel grow">
+      <div class="ptitle"><span>Policy Ledger</span><span id="policycount">0/30 resolved</span></div>
+      <div class="pbody" id="policyledger"></div>
+    </div>
+
+    <div class="panel memo">
+      <div class="ptitle"><span>Daily Memo</span><span>Log</span></div>
+      <div class="pbody"><div id="log"></div></div>
+    </div>
+  </aside>
+
+</div>
+<div id="sheet"><div>
+<h2>People on the left, paperwork on the right</h2>
+<p>In Staffer, the player is a legislator with a staff of four and a four-year term to survive. The left side of the screen is the office: who works there and how they are holding up. The right side is the desk: everything waiting for a decision. One button moves time forward.</p>
+
+<section><h2>The office</h2>
+<div class="r"><img src="shots/approval.jpg" alt="Two round gauges filled with blue liquid, Constituent Approval at 57% and Colleague Approval at 61%"><div><h3>Two gauges show how the term is going</h3><p>Each gauge fills like liquid. Constituent Approval decides the election: a majority wins, and below 15% is an immediate loss. Colleague Approval is the backing needed to pass bills. They turn amber under 50% and red under 30%.</p></div></div>
+<div class="r flip"><img src="shots/desk.jpg" alt="Elena Petrova at a wooden desk, with a name plate, stats and three buttons"><div><h3>Each staffer is a desk</h3><p>The name plate has their job and personality trait. Under it are Skill, Loyalty and Morale, then the things the player can do with them. Loyalty has a question mark because it is only the Chief of Staff's estimate. A lightning bolt marks a coworker they clash with.</p><p>When a day passes, a small number floats up from each person who worked on the bill.</p></div></div>
+<h3 style="margin-top:34px">Posture shows how they are doing</h3>
+<div class="six">
+<figure><img src="shots/s-work.jpg" alt="Smiling at a laptop with a green light"><figcaption><b>Drafting</b>Green light, arms moving</figcaption></figure>
+<figure><img src="shots/s-idle.jpg" alt="Smiling at a laptop with an amber light"><figcaption><b>Idle</b>Amber light, no bill to work on</figcaption></figure>
+<figure><img src="shots/s-low.jpg" alt="Frowning, head tilted"><figcaption><b>Worn out</b>Frown, tilted head</figcaption></figure>
+<figure><img src="shots/s-out.jpg" alt="Slumped over the laptop asleep"><figcaption><b>Benched</b>Asleep, red light, no output</figcaption></figure>
+<figure><img src="shots/s-away.jpg" alt="Empty chair behind a laptop"><figcaption><b>Away</b>On a day off or an errand</figcaption></figure>
+<figure><img src="shots/s-empty.jpg" alt="Empty chair, name plate reads Empty chair"><figcaption><b>Vacant</b>Waiting for a new hire</figcaption></figure></div>
+<div class="r"><img src="shots/clock.jpg" alt="A dark bar with a small calendar reading 29, a red progress bar and an Advance Day button"><div><h3>The clock runs along the bottom</h3><p>A small calendar shows the day within the year, and a red bar shows the whole term with a mark for each year. Each press of Advance Day plays one day. On weekends the player chooses between resting the staff and working them.</p></div></div></section>
+
+<section><h2>The desk</h2>
+<div class="two">
+<div><img src="shots/situations.jpg" alt="Situations panel with a bill from another office and Vote Yes and Vote No buttons"><h3 style="margin-top:14px">Situations: what needs an answer</h3><p>Bills from other offices land here with a deadline. The player can vote right away, or have the Legislative Director research it first. Errands and setbacks also report here.</p></div>
+<div><img src="shots/draft.jpg" alt="Current Draft panel with a progress bar and four numbers"><h3 style="margin-top:14px">Current Draft: the bill being written</h3><p>One bill at a time. The bar counts planned days. Each of the four numbers comes from one staffer. The line below sums them up as Viability and Support, which set the odds when the bill goes to a vote.</p></div>
+<div><img src="shots/ledger.jpg" alt="Policy Ledger list grouped under Tactical"><h3 style="margin-top:14px">Policy Ledger: what could come next</h3><p>All 30 bills, grouped into three tiers by Impact. Bigger bills take longer and swing approval more. Passed bills are crossed out, and failed ones can be retried.</p></div>
+<div><img src="shots/memo.jpg" alt="Daily Memo log with two dated entries"><h3 style="margin-top:14px">Daily Memo: what already happened</h3><p>A running log with the newest entry on top. Every entry is tagged with its year and day.</p></div></div></section>
+
+<section><h2>The big moments are pop-ups</h2>
+<div class="pops">
+<figure><img src="shots/r-pass.jpg" alt="Result window stamped PASSED with approval changes and a staff table"><figcaption><b>A bill passes</b>A stamp, the approval changes, and what each staffer learned.</figcaption></figure>
+<figure><img src="shots/r-fail.jpg" alt="Result window stamped FAILED with a debrief"><figcaption><b>A bill fails</b>The same window, plus a debrief from the Chief of Staff in plain words.</figcaption></figure>
+<figure><img src="shots/r-off.jpg" alt="Off Session window with five choices"><figcaption><b>Between years</b>The Off Session offers five ways to spend the recess. The player picks one.</figcaption></figure></div></section>
+
+<section class="phone"><img src="shots/ph-office.jpg" alt="Phone screen with four staff desks"><img src="shots/ph-desk.jpg" alt="Phone screen with the paperwork panels"><div><h3>On a phone, the two halves become tabs</h3><p>Office and Desk each get their own tab. Both gauges stay at the top and Advance Day stays at the bottom. A red dot on Desk means something is waiting.</p></div></section>
+
+<section class="two"><div><h2>What works</h2><ul>
+<li>On a computer, the whole office and the desk are on screen together, with no menus.</li>
+<li>The staff have faces, so a tired office looks tired.</li>
+<li>Every action sits next to the thing it affects.</li>
+<li>The stamps and typewriter lettering already say "government office".</li></ul></div>
+<div><h2>What could be better</h2><ul>
+<li>Time passing is a number changing in a small corner calendar.</li>
+<li>Four similar panels compete for attention, so an urgent bill doesn't stand out much.</li>
+<li>Much of the text is small, and many labels are in capitals.</li>
+<li>The cartoon staff and the paper desk look like two different games.</li>
+<li>A vote is decided instantly, with no build-up before the result.</li></ul></div></section>
+<p style="margin-top:36px;font-size:14px">Names, dates and numbers are a sample office. Character art: Kenney, Modular Characters (CC0).</p>
+</div></div>
+
+<!-- End-of-term dread: peripheral effects that creep in over the last ~30 days (see updateDread) -->
+<div id="dread" aria-hidden="true">
+  <div class="dread-creep"></div>
+  <div class="dread-vignette"></div>
+  <div class="dread-edge"></div>
+</div>
+
+<div id="off-overlay">
+  <div id="off-modal"><div id="off-body"></div></div>
+</div>
+
+<div id="event-overlay">
+  <div id="event-modal"><div id="event-body"></div></div>
+</div>
+
+<div id="result-overlay">
+  <div id="result-modal">
+    <div id="result-body"></div>
+    <div style="text-align:center;margin-top:14px;"><button class="primary" onclick="closeResultModal()">Continue</button></div>
+  </div>
+</div>
+
+<div id="modal-overlay">
+  <div id="modal">
+    <h2 id="modal-title">TERM CONCLUDED</h2>
+    <p id="modal-body"></p>
+    <div class="final-metrics" id="modal-metrics"></div>
+    <button class="primary" onclick="location.reload()">Begin New Term</button>
+  </div>
+</div>
+
+<script>
+/* ================= DATA ================= */
+const STAFF_DEFS = [
+  {id:'s1', roleTitle:'Chief of Staff',       dim:'vision',    skill:60, trait:null},
+  {id:'s2', roleTitle:'Legislative Director', dim:'research',  skill:90, trait:null},
+  {id:'s3', roleTitle:'Counsel',              dim:'precision', skill:78, trait:'perfectionist'},
+  {id:'s4', roleTitle:'Comms Director',       dim:'publicity', skill:52, trait:'temperamental'},
+];
+
+const CANDIDATE_NAMES = [
+  'Maria Chen','James O\'Malley','Aisha Bello','David Kim','Priya Patel',
+  'Robert Nguyen','Sofia Torres','Michael Osei','Elena Petrova','Marcus Webb',
+  'Grace Adebayo','Tomas Reyes','Linda Park','Samuel Okafor','Nadia Hassan'
+];
+// Presentation tags for fictional staff, used only to match names to sprites.
+const NAME_GENDER = {
+  'Maria Chen':'f','James O\'Malley':'m','Aisha Bello':'f','David Kim':'m','Priya Patel':'f',
+  'Robert Nguyen':'m','Sofia Torres':'f','Michael Osei':'m','Elena Petrova':'f','Marcus Webb':'m',
+  'Grace Adebayo':'f','Tomas Reyes':'m','Linda Park':'f','Samuel Okafor':'m','Nadia Hassan':'f'
+};
+function pickName(taken, gender){
+  const ok = CANDIDATE_NAMES.filter(n=>!taken.includes(n) && (!gender || NAME_GENDER[n]===gender));
+  return ok[Math.floor(Math.random()*ok.length)];
+}
+
+
+const POLICY_DEFS = [
+  ['Pothole Repair Initiative',1],['Streetlight Modernization',1],
+  ['Public Library Hours Extension',1],['Local Farmers Market Permit Reform',2],
+  ['Municipal Recycling Overhaul',2],['Crosswalk Safety Upgrade',2],
+  ['Park Renovation Grant',2],['Small Business Tax Rebate',3],
+  ['Noise Ordinance Update',3],['Community Center Funding Boost',3],
+  ['Public Transit Fare Restructuring',4],['Waste-to-Energy Facility Approval',4],
+  ['Affordable Housing Zoning Pilot',5],['Municipal Broadband Expansion',5],
+  ['Minimum Wage Adjustment',5],['Green Building Code Update',5],
+  ['Police Oversight Board Reform',6],['School Funding Formula Revision',6],
+  ['Rent Stabilization Ordinance',6],['Regional Water Rights Agreement',6],
+  ['Carbon Tax Pilot Program',7],['Immigration Sanctuary Policy',7],
+  ['National Guard Deployment Authority',7],['Universal Pre-K Rollout',8],
+  ['Corporate Subsidy Repeal',8],['Land Value Tax Transition',8],
+  ['Comprehensive Pension Reform',9],['Statewide Criminal Justice Overhaul',9],
+  ['Single-Payer Healthcare Trial',10],['Constitutional Term Limits Amendment',10],
+];
+
+const EXTERNAL_BILL_NAMES = [
+  'H.R. 118 — Cross-District Water Compact','S.B. 44 — Emergency Services Consolidation',
+  'H.R. 302 — Agricultural Subsidy Extension','S.B. 91 — Highway Toll Restructuring',
+  'H.R. 217 — Municipal Bond Oversight Act','S.B. 63 — Judicial Appointment Reform',
+  'H.R. 155 — Cross-Border Trade Facilitation','S.B. 208 — Utility Rate Freeze',
+  'H.R. 71 — Public Sector Pension Adjustment','S.B. 129 — Regional Transit Authority Charter',
+];
+
+/* Disloyalty effects on peeled-off work (placeholder numbers). Both key off TRUE Loyalty below 60, the same threshold as hiccups. */
+const DISLOYAL_SINK_PER_PT = 0.012;     // chance a good Time Sink outcome flips to a bad one, per Loyalty point under 60 (Loyalty 30 -> 36%)
+const DISLOYAL_RESEARCH_PER_PT = 0.005; // research accuracy lost per Loyalty point under 60 (Loyalty 30 -> -15 pts)
+function disloyaltyFailChance(s){ return Math.min(0.5, Math.max(0, 60-(s.loyalty||0)) * DISLOYAL_SINK_PER_PT); }
+function disloyaltyResearchPenalty(s){ return Math.max(0, 60-(s.loyalty||0)) * DISLOYAL_RESEARCH_PER_PT; }
+const TIME_SINK_EVENTS = [
+  {text:'A leaked memo required damage control.', con:-2, col:0},
+  {text:'Routine constituent casework cleared.', con:2, col:0},
+  {text:'A rival office challenged your record publicly.', con:-1, col:-2},
+  {text:'A local paper ran a favorable profile.', con:2, col:1},
+  {text:'A committee scheduling conflict was resolved diplomatically.', con:0, col:2},
+  {text:'A procedural filing deadline was narrowly met.', con:0, col:1},
+  {text:'Successfully negotiated being added as a cosponsor to a popular bill.', con:3, col:1},
+];
+
+const SPRITE_DIR = 'sprites/kenney-modular-characters/';
+const HAIR_COLORS = ['Black','Blonde','Brown 1','Brown 2','Grey','Red','Tan','White'];
+const EYE_COLORS = ['Black','Blue','Brown','Green','Pine'];
+const ROLE_SHIRT = {vision:'Navy', research:'Pine', precision:'Grey', publicity:'Red'}; // shirt colour = role
+function lc(c){ return c.toLowerCase().replace(' ',''); }
+// Assembly geometry in source-pixel space (tuned by eye against the pack's sample image)
+const SPRITE_GEOM = {W:520,H:400,cx:260,headTop:60,hairTop:38,baldHairTop:92,neckTop:206,shirtLeft:183,shirtRight:336,shirtTop:222,armIn:26,armTop:190,eyeDx:30,eyeY:156,browY:104,noseY:166,mouthY:197};
+
+function tierOf(impact){ return impact<=3?'tactical': impact<=6?'moderate':'strategic'; }
+function tierLabel(t){ return t==='tactical'?'Tactical (1–3)': t==='moderate'?'Moderate (4–6)':'Strategic (7–10)'; }
+function advisoryFor(t){
+  return t==='strategic' ? 'High risk, high swing.' : (t==='moderate' ? 'Meaningful stakes.' : 'Low-risk groundwork.');
+}
+const SALVAGE_RATE = 0.5; // share of a shelved draft's days and points recovered when it is taken up again (placeholder)
+/* Draft targets (placeholder numbers). Each bill needs a fixed number of points on each axis, set by its Impact alone: an Impact N bill always
+   asks for the same Viability and Support, whoever is on staff. Empty seats, weak hires and tired staff fall short of it; better staff clear it
+   more easily. The per-day figures are what the STARTING office would produce at full morale (LD 90 + Counsel 78; CoS 60 + Comms 52; each gives skill/2). */
+const TARGET_V_PER_DAY = 84, TARGET_S_PER_DAY = 56;
+let PAR_FRACTION = 0.45; // share of those figures a draft must reach on each axis to count as High: raise to make every bill harder (was 0.5, tuned down to 0.35, raised to 0.45)
+const PASS_CHANCE_BASE = { 'BR':80, 'BL':55, 'TR':45, 'TL':20 }; // Viability-Support quadrant codes
+
+/* ================= CALENDAR + OFF SESSION (second design session; all numbers are placeholders) ================= */
+const SESSIONS = 4, SESSION_CAL = 115, TERM_DAYS = SESSIONS*SESSION_CAL, WEEK_OFFSET = 3; // 115 calendar days = 82 legislative + 33 weekend
+const DURATION_SCALE = 0.45;       // policy duration (15 + impact*12) rescaled for 82-day sessions
+const PROPOSAL_DEADLINE = 14;      // legislative days (was 20 on the 500-day clock)
+/* Morale economy (placeholders). Weekends refilled everyone too easily, so rest is smaller and drafting drains more.
+   A Day Off is now one day, so it restores more per day than the old three-day leave did. */
+const DRAIN_MULT = 1.25, DAYOFF_MORALE = 20, DAYOFF_DAYS = 1;
+/* Fairness: Day Offs taken in the last FAIR_WINDOW legislative days are compared across the office. */
+const FAIR_WINDOW = 12, FAIR_HIT = 4, PET_MIN = 3; // PET_MIN: Day Offs in the window (counting this one) before it reads as favouritism
+const PET_LOYALTY_UP_CHANCE = 0.05, PET_LOYALTY_DOWN_CHANCE = 0.01, PET_LOYALTY_DELTA = 5; // delta size is an assumption, not specified by the designer
+const WEEKEND_REST = 6, WEEKEND_WORK_MULT = 1.3, WEEKEND_WORK_MORALE = 6;
+const WEEKDAYS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+function calOf(day){
+  const idx = Math.max(0, day-1);
+  const session = Math.min(SESSIONS, Math.floor(idx/SESSION_CAL)+1);
+  const p = Math.min(idx - (session-1)*SESSION_CAL, SESSION_CAL-1);
+  const wd = (p + WEEK_OFFSET) % 7;
+  let leg = 0; for(let i=0;i<=p;i++){ if(((i+WEEK_OFFSET)%7) < 5) leg++; }
+  return {session, p, wd, weekend: wd>=5, dayInSession:p+1, legDay:leg, weekday:WEEKDAYS[wd]};
+}
+function logTag(){ const c = calOf(state.day); return 'Y'+c.session+'·D'+c.dayInSession; }
+const PRACTICE_BASE = 5, SKELETON_LOYALTY = 8, SKELETON_MORALE = 15, SKELETON_BUFF_DAYS = 15, SKELETON_DRAIN_MULT = 0.6;
+const TOUR_CON = 8, GOLF_COL = 8, GROVEL_REP = 15;
+const OFF_TRACKS = [
+  {id:'skeleton', name:'Skeleton Crew', blurb:`Send most of the office home. Staff Loyalty rises, everyone returns rested (+${SKELETON_MORALE} morale), and for the first ${SKELETON_BUFF_DAYS} legislative days of next session drafting drains morale ${Math.round((1-SKELETON_DRAIN_MULT)*100)}% slower.`},
+  {id:'practice', name:'Practice & Brainstorming', blurb:`The whole office grinds on craft all recess: every staffer gains skill (Eager and Stubborn still apply). The only deliberate skill lever besides learning from resolved drafts.`},
+  {id:'tour',     name:'Tour the District', blurb:`Town halls and ribbon-cuttings. Constituent Approval +${TOUR_CON}.`},
+  {id:'golf',     name:'Golf Fundraiser Circuit', blurb:`Glad-handing the caucus. Colleague Approval +${GOLF_COL}.`},
+  {id:'grovel',   name:'Grovel', blurb:`Pay calls on the executive branch and eat some crow. Agency Reputation +${GROVEL_REP}.`},
+];
+function gradeOf(v){ return v>=90?'A':v>=75?'B':v>=60?'C':v>=45?'D':v>=30?'E':'F'; }
+// The Chief of Staff produces every other staffer's Loyalty read. The read is fixed until the true value moves; accuracy scales with the CoS's skill.
+// A disloyal CoS also slants every read, whatever their trait. CLASH_PAIRS only steers the direction: Friction reads low, Synergy reads high.
+// For anyone else the CoS picks a direction once and keeps to it, so the lie is consistent rather than extra noise (assumption).
+// Nothing tells the player. A slant only enters when a read is made, so existing grades do not jump when the CoS turns.
+const COS_BIAS_BELOW = 60;   // TRUE Loyalty under which the CoS starts to lie (assumption: same line as the other disloyalty effects)
+const COS_BIAS_PER_PT = 0.5; // Loyalty points of slant per point under that line (assumption)
+const COS_BIAS_MAX = 15;     // cap, reached at CoS Loyalty 30; 15 points is one letter grade (assumption)
+function cosBias(cos, s){
+  const size = clamp((COS_BIAS_BELOW - cos.loyalty) * COS_BIAS_PER_PT, 0, COS_BIAS_MAX);
+  if(!size) return 0;
+  const rel = relationOf(cos.trait, s.trait);
+  if(rel) return rel==='friction' ? -size : size;
+  const slants = state.cosSlants || (state.cosSlants = {}), key = cos.name+'|'+s.name; // per pair of people, so a new hire on either side starts fresh
+  if(!slants[key]) slants[key] = Math.random()<0.5 ? -1 : 1;
+  return slants[key] * size;
+}
+function refreshReads(){
+  const cos = staffByDim('vision');
+  state.staff.forEach(s=>{
+    if(s.vacant || !cos || cos.vacant || s===cos){ s.read = null; return; }
+    if(!s.read || Math.abs(s.loyalty - s.read.atTrue) >= 8){
+      const noise = (Math.random()*2-1) * (4 + (100-cos.skill)*0.25);
+      s.read = {grade: gradeOf(s.loyalty + noise + cosBias(cos, s)), atTrue: s.loyalty};
+    }
+  });
+}
+function loyaltyTick(){
+  state.staff.forEach(s=>{
+    if(s.vacant) return;
+    if(s.morale>=70) s.loyalty = clamp(s.loyalty+0.08,0,100);
+    else if(s.morale<30) s.loyalty = clamp(s.loyalty-0.10,0,100);
+  });
+}
+function loyaltySpan(s){
+  if(s.vacant) return '';
+  const cos = staffByDim('vision');
+  if(s===cos) return '';
+  const g = s.read ? s.read.grade + '?' : '?';
+  return `<span title="Loyalty: the Chief of Staff's read. It is an estimate and may be off.">Loyalty <b><i>${g}</i></b></span>`;
+}
+function beginOffSession(year){
+  state.offSession = {year};
+  document.getElementById('off-body').innerHTML = `
+    <h2 class="off-h">OFF SESSION</h2>
+    <div class="off-sub">Recess after Year ${year} of ${SESSIONS}. Choose ONE way to spend it; the other four are lost.<br>Con ${state.con}% · Col ${state.col}% · Agency Rep ${state.agencyRep}</div>
+    ${OFF_TRACKS.map(t=>`<button class="off-track" onclick="chooseOffTrack('${t.id}')"><b>${t.name}</b><span>${t.blurb}</span></button>`).join('')}`;
+  document.getElementById('off-overlay').classList.add('show');
+  log(`Session ${year} adjourns. The Off Session begins.`,'info');
+}
+function chooseOffTrack(id){
+  if(!state.offSession) return;
+  const year = state.offSession.year;
+  const staff = state.staff.filter(s=>!s.vacant);
+  let notes = [], table = '';
+  if(id==='skeleton'){
+    staff.forEach(s=>{ s.loyalty = clamp(s.loyalty+SKELETON_LOYALTY,0,100); s.morale = clamp(s.morale+SKELETON_MORALE,0,100); });
+    state.moraleBuffDays = SKELETON_BUFF_DAYS;
+    notes.push('The office comes back rested and closer-knit. Loyalty reads will update as the Chief of Staff notices.');
+  } else if(id==='practice'){
+    const rows = staff.map(s=>{
+      const before = skillTier(s.skill);
+      const g = applySkillGain(s, PRACTICE_BASE);
+      const lab = growthLabel(g), now = skillTier(s.skill);
+      return `<tr><td><b>${s.name}</b> <span class="staffrole">${s.roleTitle}</span></td><td><span class="pips p${lab.pips}">${lab.pips?'▲'.repeat(lab.pips):'–'}</span> ${lab.text}${now!==before?` <span class="tierup">★ Now ${now}</span>`:''}</td></tr>`;
+    }).join('');
+    table = `<table>${rows}</table>`;
+    notes.push('A long recess of drills, mock hearings and whiteboards.');
+  } else if(id==='tour'){
+    state.con = clamp(state.con+TOUR_CON,0,100); notes.push(`Constituent Approval +${TOUR_CON}.`);
+  } else if(id==='golf'){
+    state.col = clamp(state.col+GOLF_COL,0,100); notes.push(`Colleague Approval +${GOLF_COL}.`);
+  } else if(id==='grovel'){
+    state.agencyRep = clamp(state.agencyRep+GROVEL_REP,0,100); notes.push(`Agency Reputation +${GROVEL_REP}.`);
+  }
+  if(year===2){
+    state.policies.forEach(p=>{ p.attempts = 0; });
+    notes.push('<b>Mid-term reset:</b> every policy\'s retry counter is back to zero. Past failures no longer compound for the final two years.');
+  }
+  const t = OFF_TRACKS.find(x=>x.id===id);
+  log(`Off Session: ${t.name}. ${notes.join(' ').replace(/<[^>]+>/g,'')}`,'pass');
+  document.getElementById('off-body').innerHTML = `
+    <h2 class="off-h">${t.name.toUpperCase()}</h2>
+    <div class="off-sub">Recess after Year ${year}</div>
+    <div class="off-result">${notes.map(n=>`<div>${n}</div>`).join('')}${table}</div>
+    <div style="text-align:center;margin-top:12px;"><button class="primary" onclick="closeOffSession()">Begin Year ${year+1} →</button></div>`;
+  render();
+}
+function closeOffSession(){
+  state.offSession = null;
+  document.getElementById('off-overlay').classList.remove('show');
+  log(`Session ${calOf(state.day).session} convenes.`,'info');
+  render();
+}
+
+/* ================= HICCUPS (random drafting setbacks; placeholder numbers, percent per working day) ================= */
+// A hiccup zeroes that staffer's output for the day (they still count as attended, and lose no morale).
+// Three sources: ordinary bad luck (baseline), a very low skill (bungling), a very low morale (exhaustion),
+// and low TRUE Loyalty (the signal). The loyalty source is the largest, so a disloyal staffer hiccups more than a merely
+// weak or tired one. Luck and loyalty share the same flavour lines, so a single hiccup never says why.
+const HIC_BASE = 3;
+function hiccupParts(s){
+  return {
+    luck:    HIC_BASE,
+    skill:   s.skill < 40  ? Math.min(4, (40 - s.skill) * 0.10) : 0,
+    morale:  s.morale < 25 ? Math.min(3, (25 - s.morale) * 0.12) : 0,
+    loyalty: Math.max(0, 60 - s.loyalty) * 0.25,
+  };
+}
+const HIC_LUCK = {
+  vision:    n=>[`A stakeholder never returned ${n}'s call.`, `${n}'s sit-down with the caucus fell through.`, `${n} spent the day chasing a sign-off that never came.`],
+  research:  n=>[`The data ${n} requested never arrived.`, `${n}'s source at the agency went silent.`, `${n} hit a records-request dead end.`],
+  precision: n=>[`The language ${n} needed never came back.`, `${n} lost the day to a drafting-office delay.`, `A cross-reference stalled ${n}'s redline.`],
+  publicity: n=>[`${n}'s op-ed pitch got bumped.`, `The reporter ${n} was courting stopped replying.`, `${n}'s press event was rescheduled.`],
+};
+const HIC_SKILL = {
+  vision:    n=>[`${n} botched the stakeholder briefing and had to redo it.`],
+  research:  n=>[`${n} misread the data and had to start over.`],
+  precision: n=>[`${n} mangled a section of language and had to rework it.`],
+  publicity: n=>[`${n} sent the wrong talking points and spent the day cleaning up.`],
+};
+const HIC_MORALE = {
+  vision:    n=>[`${n} double-booked a call and missed a stakeholder.`],
+  research:  n=>[`${n}, exhausted, overlooked a key source.`],
+  precision: n=>[`${n} missed a redline at the end of a long, tired day.`],
+  publicity: n=>[`${n} fumbled the press-call prep, running on empty.`],
+};
+function rollHiccup(s){
+  const p = hiccupParts(s);
+  const total = p.luck + p.skill + p.morale + p.loyalty;
+  if(Math.random()*100 >= total) return null;
+  let r = Math.random()*total, cause = 'luck';
+  for(const k of ['luck','skill','morale','loyalty']){ if(r < p[k]){ cause = k; break; } r -= p[k]; }
+  const pool = cause==='skill' ? HIC_SKILL : cause==='morale' ? HIC_MORALE : HIC_LUCK; // loyalty hiccups are disguised as luck
+  const lines = pool[s.dim](s.name);
+  return lines[rnd(0, lines.length-1)];
+}
+
+/* ================= STATE ================= */
+let state = {
+  day: 1, con: 60, col: 60, gameOver: false,
+  staff: (()=>{
+    const taken = [];
+    const genders = ['f','f','m','m'].sort(()=>Math.random()-0.5); // starting four: two of each
+    return STAFF_DEFS.map((s,i)=>{
+      const name = pickName(taken, genders[i]); taken.push(name);
+      return {...s, name, morale:70, peel:null, vacant:false, candidates:null, loyalty:rnd(55,85), read:null, sprite:newSprite(NAME_GENDER[name])}; // appearance matches the name's tag
+    });
+  })(),
+  policies: POLICY_DEFS.map((p,i)=>({id:'p'+i, name:p[0], impact:p[1], tier:tierOf(p[1]), status:'available', attempts:0})),
+  draft: null,
+  proposal: null,
+  nextProposalDay: rndInit(),
+  comebackCooldownUntil: 0,
+  lastResolvedSituations: [],
+  decayCounter: 0,
+  idleStreak: 0,
+  totalDraftsStarted: 0,
+  totalVotesCast: 0,
+  idleFlavorFired: [],
+  seminarUsed: false,
+  ld: 1,                 // legislative days elapsed (weekends do not count); drives proposals, decay, idle streaks
+  agencyRep: 40,         // Agency Reputation (meter only; its effects are not designed yet)
+  offSession: null,      // set while the Off Session choice is on screen
+  eventActive: null,     // the event popup currently on screen (blocks Advance Day)
+  eventQueue: [], eventsSeen: {}, rollEventNext: false, eventPlan: [], eventPlanSession: -1,
+  petPeriods: {},        // staff id -> {periodIndex:true}: periods (12 legislative days each) in which they were the teacher's pet
+  offLog: [],          // recent Day Offs {id, ld}, for the fairness rules (passed over / teacher's pet)
+  moraleBuffDays: 0,     // Skeleton Crew: slower morale drain for the first days of the next session
+  dayContrib: {},
+  dayHiccup: {},
+  lastDraftResult: null,
+};
+
+/* Skill growth — all constants are placeholder assumptions */
+const FAIL_GROWTH_MULT = 1.2; // growth multiplier on a failed draft (was 1.5; lowered by the designer, mainly to blunt retry farming)
+const TRAIT_GROWTH_MULT = { eager:1.5, stubborn:0.5 };
+const TRAIT_START_OFFSET = { eager:-10, stubborn:10 };
+const SEMINAR_DAYS = 5, SEMINAR_BASE_GAIN = 8;
+const SEMINAR_ENABLED = false; // switched off: the 4x82 term is short enough, and Practice & Brainstorming covers skill growth. Code kept dormant.
+function growthMult(s){ return TRAIT_GROWTH_MULT[s.trait] || 1; }
+function applySkillGain(s, raw){
+  const gain = raw * (1 - s.skill/120) * growthMult(s);
+  const before = s.skill;
+  s.skill = clamp(s.skill + gain, 0, 100);
+  return s.skill - before;
+}
+const SKILL_TIERS = [[90,'Expert'],[75,'Skilled'],[60,'Capable'],[40,'Developing'],[0,'Novice']];
+function skillTier(v){ return SKILL_TIERS.find(([min])=>v>=min)[1]; }
+// Growth is shown to the player as a qualitative label, never as raw skill points.
+function growthLabel(gain){
+  if(gain>=3)   return {pips:3,text:'Big leap'};
+  if(gain>=1.5) return {pips:2,text:'Solid growth'};
+  if(gain>=0.5) return {pips:1,text:'Some growth'};
+  return {pips:0,text:'Barely moved'};
+}
+/* Trait batch — placeholder effects */
+const TRAIT_DESC = {
+  temperamental:'Volatile daily contribution; bigger morale swings on passes.',
+  perfectionist:'Morale boost when a popular-but-sloppy draft is discarded.',
+  eager:'Skill growth ×1.5; lower starting skill.',
+  stubborn:'Skill growth ×0.5; higher starting skill.',
+  workhorse:'Morale drains 30% slower while drafting; rest recovers half as fast.',
+  cynic:'Draft pass/fail never moves their morale.',
+  charismatic:'Vision/Publicity ×1.15; Time Sinks skew positive.',
+  insider:'LD: +10 pts Research accuracy. Others: Colleague +1 when a draft passes.',
+  obsessive:'+10% draft contribution; Time Sink during an active draft costs −12 morale.',
+  cautious:'Contribution stays steady even when tired (never drops below 40% morale); trimmed 10% on Impact 7+ drafts.',
+  idealist:'+6 morale when a draft passes with strong Support; −6 morale when you vote No on a bill researched as popular.',
+  loyal:'Takes half the morale hit when someone is fired. After 20 idle days they sour, and after 40 they resign once morale runs out.',
+  networker:'About 5% a day of Colleague +1 while drafting or on a Time Sink.',
+  whistleblower:'−10 morale and a 30% chance to resign if a draft passes with low Viability; likes seeing sloppy bills killed.',
+  'burnout-prone':'+10% contribution to start, falling about 8% with each draft they work, until a Day Off resets it.',
+};
+const TRAIT_SHORT = {
+  temperamental:'Volatile output, big morale swings',
+  perfectionist:'Loves killing sloppy bills',
+  eager:'Learns fast, lower start',
+  stubborn:'Learns slowly, higher start',
+  workhorse:'Tires slowly, rests slowly',
+  cynic:'Pass/fail never moves morale',
+  charismatic:'Boosts Support, lucky Time Sinks',
+  insider:'Research accuracy / Colleague bonus',
+  obsessive:'Focused, hates Time Sinks',
+  cautious:'Steady when tired, slower on big bills',
+  idealist:'Wants strong Support, hates blind No votes',
+  loyal:'Hates being idle, steady in a crisis',
+  networker:'Works the room for Colleague Approval',
+  whistleblower:'Will not stand for sloppy bills',
+  'burnout-prone':'Fast start, fades without a break',
+};
+const HIRE_TRAITS = ['eager','stubborn','workhorse','cynic','charismatic','insider','obsessive','cautious','idealist','loyal','networker','whistleblower','burnout-prone'];
+/* Clash — pairwise trait relationships (placeholder table & numbers) */
+const CLASH_PAIRS = [
+  ['workhorse','obsessive','friction'],
+  ['cynic','perfectionist','friction'],
+  ['eager','stubborn','friction'],
+  ['temperamental','perfectionist','friction'],
+  ['eager','workhorse','synergy'],
+  ['stubborn','perfectionist','synergy'],
+  ['charismatic','insider','synergy'],
+  ['cynic','charismatic','synergy'],
+  // added with the second trait batch (hand-authored, placeholder)
+  ['idealist','cynic','friction'],
+  ['whistleblower','networker','friction'],
+  ['cautious','obsessive','friction'],
+  ['cautious','perfectionist','synergy'],
+  ['loyal','workhorse','synergy'],
+  ['networker','charismatic','synergy'],
+  ['idealist','eager','synergy'],
+];
+const CLASH_FRICTION_DRAIN = 1, CLASH_SYNERGY_DRAIN_CUT = 0.10;
+const CLASH_FLARE_CHANCE = 0.04, CLASH_FLARE_MORALE = -8;
+const CLASH_SYNERGY_CHANCE = 0.03, CLASH_SYNERGY_MORALE = 5;
+function relationOf(ta, tb){
+  if(!ta || !tb) return null;
+  const p = CLASH_PAIRS.find(([x,y])=>(x===ta&&y===tb)||(x===tb&&y===ta));
+  return p ? p[2] : null;
+}
+/* Sprites — modular paper-doll characters (Kenney "Modular Characters", CC0).
+   Each staffer carries a `sprite` record (appearance choices) assigned at creation/hire.
+   The figure is assembled from layered PNGs in sprites/kenney-modular-characters/ and posed
+   with CSS transforms + mouth/eye swaps (the pack has one fixed pose, no real poses). */
+function pickOf(arr){ return arr[rnd(0,arr.length-1)]; }
+function newSprite(gender){
+  const g = gender==='f' ? 'f' : 'm';
+  return {
+    gender:g, skin:rnd(1,8), hairColor:pickOf(HAIR_COLORS),
+    hairStyle: g==='f' ? rnd(1,6) : rnd(1,8),
+    shirtStyle:rnd(1,8), eye:pickOf(EYE_COLORS), eyeSize:pickOf(['large','small']),
+    brow:rnd(1,3), nose:rnd(1,3)
+  };
+}
+// Expression/pose from current state
+function figureState(s){
+  const benched = s.morale<=0, low = s.morale<25;
+  return {
+    benched, low,
+    mouth: benched||low ? 'sad' : s.morale<55 ? 'straight' : 'happy',
+    working: !!state.draft && !benched,
+    armAngle: benched ? 66 : low ? 78 : state.draft ? 84 : 72,
+    headTilt: benched ? 14 : low ? -6 : 0,
+    headDrop: benched ? 14 : low ? 4 : 0,
+    bodyDrop: benched ? 34 : low ? 8 : 0
+  };
+}
+function modularFigure(s, height){
+  const sp = s.sprite, st = figureState(s);
+  const D = SPRITE_DIR;
+  const hp = lc(sp.hairColor);
+  const shirtC = ROLE_SHIRT[s.dim], sc = lc(shirtC);
+  const T = 'Tint '+sp.skin;
+  const hairFile = `Hair/${sp.hairColor}/${hp}${sp.gender==='f'?'Woman':'Man'}${sp.hairStyle}.png`;
+  const im = (p,x,y,w,h,extra)=>`<img src="${D}${p}" style="position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${h}px;${extra||''}" alt="">`;
+  const FG = SPRITE_GEOM, k = height / FG.H;
+  const delay = (s.id.charCodeAt(1)*0.37)%1;
+  const arm = (side)=>{
+    const L = side==='l';
+    const left = L ? FG.shirtLeft+FG.armIn-171 : FG.shirtRight-FG.armIn;
+    return `<div class="mf-arm ${L?'l':'r'}${st.working?' typing':''}" style="--a:${st.armAngle};left:${left}px;top:${FG.armTop}px;animation-delay:-${delay}s;">
+      <div class="mf-flip" style="${L?'':'transform:scaleX(-1);'}">
+        ${im(`Skin/${T}/tint${sp.skin}_arm.png`,0,2,170,136)}
+        ${im(`Shirts/${shirtC}/${sc}Arm_long.png`,0,0,171,142)}
+        ${im(`Skin/${T}/tint${sp.skin}_hand.png`,-14,106,61,71)}
+      </div></div>`;
+  };
+  const eyeBar = (x)=>`<div style="position:absolute;left:${x-12}px;top:${FG.eyeY-2}px;width:24px;height:5px;border-radius:3px;background:#3b3730;"></div>`;
+  const eye = (x)=> st.benched ? eyeBar(x) : im(`Face/Eyes/eye${sp.eye}_${sp.eyeSize}.png`, x-10, FG.eyeY-10, 21, 21);
+  const browFile = `Face/Eyebrows/${hp}Brow${sp.brow}.png`;
+  return `<div class="mf" style="width:${FG.W*k}px;height:${FG.H*k}px;">
+    <div class="mf-in" style="width:${FG.W}px;height:${FG.H}px;transform:scale(${k});">
+     <div class="mf-body" style="transform:translateY(${st.bodyDrop}px);">
+      ${arm('l')}${arm('r')}
+      ${im(`Skin/${T}/tint${sp.skin}_neck.png`, FG.cx-48, FG.neckTop, 96, 37)}
+      ${im(`Shirts/${shirtC}/${sc}Shirt${sp.shirtStyle}.png`, FG.shirtLeft, FG.shirtTop, 153, 174)}
+      <div class="mf-head" style="transform-origin:${FG.cx}px ${FG.headTop+160}px;transform:translateY(${st.headDrop}px) rotate(${st.headTilt}deg);">
+        ${im(`Skin/${T}/tint${sp.skin}_head.png`, FG.cx-86, FG.headTop, 173, 168)}
+        <img src="${D}${hairFile}" style="position:absolute;left:${FG.cx}px;top:${(sp.gender==='m'&&sp.hairStyle===8)?FG.baldHairTop:FG.hairTop}px;transform:translateX(-50%);" alt="">
+        ${eye(FG.cx-FG.eyeDx)}${eye(FG.cx+FG.eyeDx)}
+        ${im(browFile, FG.cx-FG.eyeDx-20, FG.browY, 40, 17)}
+        ${im(browFile, FG.cx+FG.eyeDx-20, FG.browY, 40, 17, 'transform:scaleX(-1);')}
+        ${im(`Face/Nose/${T}/tint${sp.skin}Nose${sp.nose}.png`, FG.cx-14, FG.noseY, 28, 20)}
+        ${im(`Face/Mouth/mouth_${st.mouth}.png`, FG.cx-17, FG.mouthY, 34, 13)}
+      </div>
+     </div>
+    </div></div>`;
+}
+function chairSVG(width){
+  // chair back seen from the front: rounded backrest with cushion, two posts and a base hint
+  const h = Math.round(width*0.8);
+  return `<svg viewBox="0 0 92 74" width="${width}" height="${h}">
+    <rect x="9" y="30" width="6" height="40" fill="#2a2620"/><rect x="77" y="30" width="6" height="40" fill="#2a2620"/>
+    <rect x="4" y="2" width="84" height="56" rx="14" fill="#4a4338"/>
+    <rect x="11" y="9" width="70" height="42" rx="10" fill="#5c5446"/>
+    <rect x="34" y="58" width="24" height="12" fill="#2a2620"/>
+  </svg>`;
+}
+function dispSkill(v){ return Math.round(v); }
+function rndInit(){ return 1 + rnd(20,30); }
+function clamp(v,lo,hi){return Math.max(lo,Math.min(hi,v));}
+function rnd(min,max){return Math.floor(Math.random()*(max-min+1))+min;}
+
+/* ================= DRAFT LIFECYCLE ================= */
+function startDraft(policyId){
+  if(state.draft || state.gameOver) return;
+  const policy = state.policies.find(p=>p.id===policyId);
+  if(!policy || (policy.status!=='available' && policy.status!=='failed')) return;
+  const requiredDays = Math.round((15 + policy.impact*12)*DURATION_SCALE);
+  policy.status='drafting';
+  state.lastDraftResult = null;
+  state.totalDraftsStarted++;
+  state.draft = {
+    policyId, requiredDays, daysUsed:0,
+    vision:0, research:0, precision:0, publicity:0,
+    attend:{s1:0,s2:0,s3:0,s4:0}, setbacks:0,
+    parV: TARGET_V_PER_DAY*requiredDays*PAR_FRACTION, parS: TARGET_S_PER_DAY*requiredDays*PAR_FRACTION, // fixed by Impact, not by who is on staff
+    ready:false
+  };
+  if(policy.salvage){
+    // A shelved draft is revisited: the situation has moved on, but part of the old work still helps.
+    const sv = policy.salvage, days = Math.min(Math.round(sv.days*SALVAGE_RATE), Math.floor(requiredDays*0.9));
+    state.draft.daysUsed = days; state.draft.freeDays = days;
+    ['vision','research','precision','publicity'].forEach(k=>{ state.draft[k] = Math.round((sv.dims[k]||0)*SALVAGE_RATE); });
+    policy.salvage = null;
+    log(`Situation on the ground has changed, but some of the old work on "${policy.name}" is salvageable (${days} day${days===1?'':'s'} recovered).`,'info');
+  }
+  log(`Drafting begins on "${policy.name}" (Impact ${policy.impact}, ~${requiredDays} staff-days). Office assigned; individuals may peel off as needed.`,'info');
+  render();
+}
+
+function staffByDim(dim){ return state.staff.find(s=>s.dim===dim); }
+
+/* ================= STAFF MANAGER (placeholder) ================= */
+function fireStaff(staffId){
+  const s = state.staff.find(x=>x.id===staffId);
+  if(!s || s.vacant || state.gameOver) return;
+  const firedName = s.name;
+  s.name = '— Vacant —'; s.skill = 0; s.morale = 0; s.trait = null; s.sprite = null;
+  s.vacant = true; s.peel = null; s.candidates = null; s.fatigue = 0;
+  if(state.draft) state.draft.attend[s.id] = 0;
+  state.staff.forEach(o=>{ if(!o.vacant) o.morale = clamp(o.morale-(o.trait==='loyal'?7:15),0,100); });
+  log(`${firedName} was let go. Office morale takes a hit across the remaining staff (−15; Loyal staff take half).`,'fail');
+  render();
+}
+
+// A resignation: like a firing but not a firing - smaller office-wide morale dip
+function removeStaff(s, reason){
+  const name = s.name;
+  s.name = '— Vacant —'; s.skill = 0; s.morale = 0; s.trait = null; s.sprite = null; s.fatigue = 0;
+  s.vacant = true; s.peel = null; s.candidates = null;
+  if(state.draft) state.draft.attend[s.id] = 0;
+  state.staff.forEach(o=>{ if(!o.vacant) o.morale = clamp(o.morale-5,0,100); });
+  log(`${name} resigned: ${reason} The office is rattled (−5 morale).`,'fail');
+  state.lastResolvedSituations.push({text:`${name} resigned — ${reason}`, good:false});
+}
+
+function hireOpen(staffId){
+  const s = state.staff.find(x=>x.id===staffId);
+  if(!s || !s.vacant || state.gameOver) return;
+  const takenNames = state.staff.filter(o=>!o.vacant).map(o=>o.name);
+  s.candidates = [];
+  for(let i=0;i<3;i++){
+    const trait = Math.random()<0.6 ? HIRE_TRAITS[rnd(0,HIRE_TRAITS.length-1)] : null;
+    const base = rnd(35,88);
+    const name = pickName(takenNames.concat(s.candidates.map(c=>c.name)));
+    const sprite = newSprite(NAME_GENDER[name]);
+    s.candidates.push({name, trait, sprite, skill: clamp(base + (TRAIT_START_OFFSET[trait]||0), 20, 95)});
+  }
+  render();
+}
+
+function hireSelect(staffId, idx){
+  const s = state.staff.find(x=>x.id===staffId);
+  if(!s || !s.candidates) return;
+  const pick = s.candidates[idx];
+  s.name = pick.name; s.skill = pick.skill; s.morale = 60; s.loyalty = rnd(45,80); s.read = null; s.trait = pick.trait; s.sprite = pick.sprite; s.fatigue = 0;
+  s.vacant = false; s.candidates = null;
+  log(`${pick.name} hired as ${s.roleTitle} (Skill ${pick.skill}${pick.trait?', '+pick.trait:''}).`,'pass');
+  render();
+}
+
+function peelStaff(staffId, type){
+  const s = state.staff.find(x=>x.id===staffId);
+  if(!s || s.peel || s.vacant || state.gameOver) return;
+  if(type==='research' && s.dim!=='research') return;
+  if(type==='research' && !state.proposal) return;
+  if(type==='seminar' && state.seminarUsed) return;
+  const durations = {dayoff:DAYOFF_DAYS, timesink:2, research:1, seminar:SEMINAR_DAYS};
+  s.peel = {type, daysLeft:durations[type]};
+  if(type==='seminar') state.seminarUsed = true;
+  log(`${s.name} peels off to ${type==='dayoff'?'take leave':type==='timesink'?'handle a time sink':type==='seminar'?'attend a professional seminar (once per term)':'research the pending proposal'}.`,'info');
+  render();
+}
+
+/* Fairness of Day Offs. Called once when a staffer's Day Off lands.
+   Passed over: someone who has had no Day Off recently, while at least two OTHER staffers have, loses morale.
+   Teacher's pet: one staffer taking their third+ Day Off in the window while nobody else has had any: everyone else loses morale. */
+function dayOffFairness(takers){
+  takers.forEach(t=>state.offLog.push({id:t.id, ld:state.ld}));
+  state.offLog = state.offLog.filter(e=>state.ld-e.ld < FAIR_WINDOW);
+  const by = {};
+  state.offLog.forEach(e=>{ by[e.id] = (by[e.id]||0)+1; });
+  const ids = Object.keys(by);
+  const taker = ids.length===1 ? state.staff.find(x=>x.id===ids[0]) : null; // the only person with any Day Off in the window
+  const others = taker ? state.staff.filter(x=>!x.vacant && x.id!==taker.id) : [];
+  if(taker && !taker.vacant && takers.length===1 && by[taker.id]>=PET_MIN){
+    others.forEach(x=>{ x.morale = clamp(x.morale-FAIR_HIT,0,100); });
+    log(`The office mutters that ${taker.name} gets all the days off (everyone else −${FAIR_HIT} morale).`,'fail');
+    state.lastResolvedSituations.push({text:`Grumbling: ${taker.name} keeps getting time off while no one else does (everyone else −${FAIR_HIT} morale).`, good:false});
+    // Entrenched favouritism: the same person is the pet in two consecutive 12-day periods. Each further pet event then rolls
+    // a small chance to raise the pet's Loyalty and (separately, per person) lower everyone else's. Silent: Loyalty stays hidden.
+    const per = Math.floor(state.ld/FAIR_WINDOW);
+    const pl = state.petPeriods[taker.id] = state.petPeriods[taker.id] || {};
+    pl[per] = true;
+    if(pl[per-1]){
+      if(Math.random() < PET_LOYALTY_UP_CHANCE) taker.loyalty = clamp(taker.loyalty + PET_LOYALTY_DELTA, 0, 100);
+      others.forEach(x=>{ if(Math.random() < PET_LOYALTY_DOWN_CHANCE) x.loyalty = clamp(x.loyalty - PET_LOYALTY_DELTA, 0, 100); });
+    }
+    return;
+  }
+  const passed = state.staff.filter(y=>{
+    if(y.vacant || by[y.id]) return false;
+    return Object.keys(by).filter(id=>id!==y.id).length >= 2;
+  });
+  if(passed.length){
+    passed.forEach(y=>{ y.morale = clamp(y.morale-FAIR_HIT,0,100); });
+    const names = passed.map(y=>y.name).join(' and ');
+    log(`${names} ${passed.length>1?'feel':'feels'} passed over: others have had time off and they have not (−${FAIR_HIT} morale).`,'fail');
+    state.lastResolvedSituations.push({text:`${names} ${passed.length>1?'are':'is'} sore at being passed over for time off (−${FAIR_HIT} morale).`, good:false});
+  }
+}
+
+/* ================= TIME ENGINE ================= */
+function weekendRest(cal){
+  state.staff.forEach(s=>{
+    if(s.vacant) return;
+    s.morale = clamp(s.morale + (s.trait==='workhorse' ? WEEKEND_REST/2 : WEEKEND_REST), 0, 100);
+  });
+  if(cal.wd===5) log(`The weekend. The office rests (+${WEEKEND_REST} morale). Working through it would raise output but cost morale.`,'info');
+  finishTick();
+}
+function finishTick(){
+  state.day++;
+  checkGameEnd();
+  if(!state.gameOver && state.day<=TERM_DAYS && (state.day-1)%SESSION_CAL===0) beginOffSession((state.day-1)/SESSION_CAL);
+  if(state.rollEventNext){ state.rollEventNext = false; rollEvent(); }
+  render();
+}
+function advanceDay(workWeekend){
+  if(state.gameOver || state.offSession || state.eventActive) return;
+  document.getElementById('daystamp').classList.add('press');
+  setTimeout(()=>document.getElementById('daystamp').classList.remove('press'),150);
+  state.lastResolvedSituations = [];
+  state.dayContrib = {};
+  state.dayHiccup = {};
+  const cal = calOf(state.day);
+  const weekendWork = cal.weekend && !!workWeekend && !!state.draft;
+  if(cal.weekend && !weekendWork){ weekendRest(cal); return; }
+  if(weekendWork) log(`The office works through the weekend: output +${Math.round((WEEKEND_WORK_MULT-1)*100)}%, but each worker loses ${WEEKEND_WORK_MORALE} extra morale.`,'info');
+
+  const policy = state.draft ? state.policies.find(p=>p.id===state.draft.policyId) : null;
+  const drain = (policy ? 2 + policy.impact*0.8 : 0) * DRAIN_MULT * (state.moraleBuffDays>0 ? SKELETON_DRAIN_MULT : 1);
+  // Clash: only staffers actively working the draft today can interact
+  const working = state.draft
+    ? state.staff.filter(s=>!s.vacant && !s.peel && s.morale>0)
+    : [];
+  const netActive = state.staff.filter(s=>!s.vacant && s.trait==='networker' &&
+    ((state.draft && !s.peel && s.morale>0) || (s.peel && s.peel.type==='timesink')));
+  const quitters = [];
+  const dayOffTakers = [];
+
+  state.staff.forEach(s=>{
+    if(s.vacant) return;
+    if(s.peel){
+      if(s.peel.type==='dayoff'){
+        s.morale=clamp(s.morale+(s.trait==='workhorse'?DAYOFF_MORALE/2:DAYOFF_MORALE),0,100); s.fatigue = 0; s.loyalty = clamp(s.loyalty+0.2,0,100);
+        if(!s.peel.counted){ s.peel.counted = true; dayOffTakers.push(s); }
+      }
+      else if(s.peel.type==='timesink'){ /* effect applied on completion */ }
+      s.peel.daysLeft--;
+      if(s.peel.daysLeft<=0){
+        if(s.peel.type==='timesink'){
+          let ev = TIME_SINK_EVENTS[rnd(0,TIME_SINK_EVENTS.length-1)];
+          if(s.trait==='charismatic' && (ev.con+ev.col)<0 && Math.random()<0.5){
+            ev = TIME_SINK_EVENTS[rnd(0,TIME_SINK_EVENTS.length-1)]; // one reroll of a bad outcome
+          }
+          // Disloyalty: a staffer with low true Loyalty botches the matter more often (a good outcome is swapped for a bad one).
+          // Deliberately silent: the card reads like any other bad luck, so it can't be traced to a person.
+          if((ev.con+ev.col)>=0 && Math.random() < disloyaltyFailChance(s)){
+            const bad = TIME_SINK_EVENTS.filter(e=>(e.con+e.col)<0);
+            ev = bad[rnd(0,bad.length-1)];
+          }
+          state.con=clamp(state.con+ev.con,0,100); state.col=clamp(state.col+ev.col,0,100);
+          let moraleNote = '';
+          if(s.trait==='obsessive' && state.draft){
+            s.morale = clamp(s.morale-12,0,100);
+            moraleNote = ` ${s.name} is rattled at being pulled off the draft (Morale −12).`;
+          }
+          log(`${s.name} returns from a time sink: ${ev.text}${moraleNote}`, (ev.con+ev.col)>=0?'pass':'fail');
+          state.lastResolvedSituations.push({
+            text:`${s.name} resolved a routine matter: ${ev.text} (Con ${fmt(ev.con)}, Col ${fmt(ev.col)})${moraleNote}`,
+            good: (ev.con+ev.col)>=0
+          });
+        } else if(s.peel.type==='research' && state.proposal){
+          const accurate = Math.random() < clamp(s.skill/100 + (s.trait==='insider'?0.10:0) - disloyaltyResearchPenalty(s), 0, 1);
+          state.proposal.researched = true;
+          state.proposal.assessedPopular = accurate ? state.proposal.popular : !state.proposal.popular;
+          log(`${s.name} finishes researching "${state.proposal.name}" — their read: likely ${state.proposal.assessedPopular?'popular':'unpopular'} (not guaranteed correct).`,'info');
+        } else if(s.peel.type==='seminar'){
+          const tierBefore = skillTier(s.skill);
+          const g = applySkillGain(s, SEMINAR_BASE_GAIN);
+          const lab = growthLabel(g), tierNow = skillTier(s.skill);
+          const semNote = `${lab.text.toLowerCase()}${tierNow!==tierBefore?`, now ${tierNow}`:''}`;
+          log(`${s.name} returns from the seminar — ${semNote}.`,'pass');
+          state.lastResolvedSituations.push({
+            text:`${s.name} completed the seminar: ${semNote}.`,
+            good:true
+          });
+        } else if(s.peel.type==='dayoff'){
+          log(`${s.name} returns from leave, refreshed.`,'pass');
+        }
+        s.peel = null;
+      }
+      return;
+    }
+    if(!state.draft){
+      if(s.trait==='loyal' && state.idleStreak>=20){
+        // loyal staff sour when the office does nothing: no rest, and morale bleeds
+        s.morale = clamp(s.morale-2,0,100);
+        if(state.idleStreak>=40 && s.morale<=0) quitters.push([s,'restless after months with nothing on the agenda.']);
+        return;
+      }
+      s.morale = clamp(s.morale+(s.trait==='workhorse'?4:8),0,100); // idle time counts as passive rest, no explicit Day Off needed
+      return;
+    }
+    if(s.morale<=0){
+      s.morale = clamp(s.morale+3,0,100);
+      log(`${s.name} is benched, recovering (+3 morale).`,'info');
+      return;
+    }
+    const hic = rollHiccup(s);
+    if(hic){
+      state.draft.attend[s.id]++;
+      state.draft.setbacks++;
+      state.dayHiccup[s.id] = true;
+      state.lastResolvedSituations.push({text:hic, good:false}); // Situations card only; gone after the next tick. Deliberately NOT in the memo.
+      return;
+    }
+    const effMorale = s.trait==='cautious' ? Math.max(s.morale,40) : s.morale;
+    let contribution = s.skill * (effMorale/100) / 2;
+    if(s.trait==='cautious' && policy && policy.impact>=7) contribution *= 0.9;
+    if(s.trait==='burnout-prone') contribution *= Math.max(0.6, 1.10 - 0.08*(s.fatigue||0));
+    if(s.trait==='temperamental') contribution *= (0.7 + Math.random()*0.6);
+    if(s.trait==='obsessive') contribution *= 1.1;
+    if(s.trait==='charismatic' && (s.dim==='vision'||s.dim==='publicity')) contribution *= 1.15;
+    if(weekendWork) contribution *= WEEKEND_WORK_MULT;
+    contribution = Math.round(contribution);
+    state.draft[s.dim] += contribution;
+    state.draft.attend[s.id]++;
+    state.dayContrib[s.id] = contribution;
+    s.morale = clamp(s.morale - drain*(s.trait==='workhorse'?0.7:1),0,100);
+    if(weekendWork) s.morale = clamp(s.morale - WEEKEND_WORK_MORALE,0,100);
+    if(s.morale<=0) log(`${s.name} hits the wall — pencils down, benched until rested.`,'fail');
+  });
+
+  netActive.forEach(s=>{
+    if(Math.random()<0.05){
+      state.col = clamp(state.col+1,0,100);
+      log(`${s.name} worked the room for you (Col +1).`,'pass');
+      state.lastResolvedSituations.push({text:`${s.name} worked the room — Colleague Approval +1.`, good:true});
+    }
+  });
+  quitters.forEach(([s,why])=>{ if(!s.vacant) removeStaff(s, why); });
+  // Fairness is judged once per day, after everyone who took a Day Off today is counted (so a whole-office day off is not unfair to anyone).
+  if(dayOffTakers.length) dayOffFairness(dayOffTakers);
+
+  for(let i=0;i<working.length;i++){
+    for(let j=i+1;j<working.length;j++){
+      const a = working[i], b = working[j];
+      const rel = relationOf(a.trait, b.trait);
+      if(!rel) continue;
+      if(rel==='friction'){
+        a.morale = clamp(a.morale-CLASH_FRICTION_DRAIN,0,100);
+        b.morale = clamp(b.morale-CLASH_FRICTION_DRAIN,0,100);
+        if(Math.random()<CLASH_FLARE_CHANCE){
+          a.morale = clamp(a.morale+CLASH_FLARE_MORALE,0,100);
+          b.morale = clamp(b.morale+CLASH_FLARE_MORALE,0,100);
+          const t = `${a.name} (${a.trait}) and ${b.name} (${b.trait}) clashed over the draft — both lose ${-CLASH_FLARE_MORALE} morale.`;
+          log(t,'fail');
+          state.lastResolvedSituations.push({text:`⚡ Flare-up: ${t}`, good:false});
+        }
+      } else {
+        [a,b].forEach(s=>{ s.morale = clamp(s.morale + drain*CLASH_SYNERGY_DRAIN_CUT*(s.trait==='workhorse'?0.7:1),0,100); });
+        if(Math.random()<CLASH_SYNERGY_CHANCE){
+          a.morale = clamp(a.morale+CLASH_SYNERGY_MORALE,0,100);
+          b.morale = clamp(b.morale+CLASH_SYNERGY_MORALE,0,100);
+          const t = `${a.name} (${a.trait}) and ${b.name} (${b.trait}) found a rhythm on the draft — both gain ${CLASH_SYNERGY_MORALE} morale.`;
+          log(t,'pass');
+          state.lastResolvedSituations.push({text:`♥ Synergy: ${t}`, good:true});
+        }
+      }
+    }
+  }
+
+  // Event boosts (e.g. committee staff lending a hand): bonus points in each listed area per day, for a limited number of working days.
+  if(state.draft && state.draft.boosts && state.draft.boosts.length){
+    state.draft.boosts.forEach(b=>{ ['vision','research','precision','publicity'].forEach(k=>{ state.draft[k] += (b.per[k]||0); }); b.daysLeft--; });
+    state.draft.boosts.filter(b=>b.daysLeft<=0).forEach(b=>{
+      log(`${b.label} wraps up.`,'info');
+      state.lastResolvedSituations.push({text:`${b.label} wraps up.`, good:true});
+    });
+    state.draft.boosts = state.draft.boosts.filter(b=>b.daysLeft>0);
+  }
+  if(state.draft){
+    state.draft.daysUsed++;
+    if(state.draft.daysUsed>=state.draft.requiredDays){
+      state.draft.ready = true;
+      log(`Drafting on "${policy.name}" complete — ready to propose or discard.`,'info');
+    }
+  }
+
+  if(state.proposal && state.ld >= state.proposal.deadline){
+    expireProposal();
+  }
+
+  if(!state.proposal && state.ld>=state.nextProposalDay){
+    spawnProposal();
+  }
+
+  if(!state.draft){ state.idleStreak++; } else { state.idleStreak = 0; }
+
+  const decayRate = state.idleStreak>=60 ? 3 : state.idleStreak>=30 ? 2 : 1;
+  if(!cal.weekend) state.decayCounter += decayRate;
+  if(state.decayCounter>=10){
+    state.con = clamp(state.con-1,0,100);
+    state.decayCounter = 0;
+  }
+
+  const idleBeats = [
+    {days:30, text:'It has been weeks since the office moved on anything. Constituent calls are piling up — but in the cloakroom, colleagues seem perfectly content with the quiet. Public patience is now eroding faster.'},
+    {days:60, text:'Nearly three months with nothing introduced. The drift is accelerating — reacting to other offices\' bills isn\'t the same as doing the job.'},
+    {days:165, text:'Half a term of near-total inaction. Word around Albany is you\'re "easy to work with." Word back home is different, and it\'s getting worse quickly.'},
+  ];
+  idleBeats.forEach(b=>{
+    if(state.idleStreak>=b.days && !state.idleFlavorFired.includes(b.days)){
+      state.idleFlavorFired.push(b.days);
+      log(b.text,'fail');
+    }
+  });
+
+  if(!cal.weekend){ state.ld++; if(state.moraleBuffDays>0) state.moraleBuffDays--; loyaltyTick(); }
+  checkComeback();
+  state.rollEventNext = !cal.weekend; // random events are only rolled after a legislative day
+  finishTick();
+}
+
+function spawnProposal(){
+  const name = EXTERNAL_BILL_NAMES[rnd(0,EXTERNAL_BILL_NAMES.length-1)];
+  state.proposal = { name, popular: Math.random()<0.5, impact: rnd(2,9), researched:false, assessedPopular:null, deadline: state.ld+PROPOSAL_DEADLINE };
+  log(`A proposal arrives from another office: "${name}". Must be resolved within ${PROPOSAL_DEADLINE} legislative days.`,'info');
+}
+
+function checkComeback(){
+  if(state.con<30 && state.col<30 && state.ld>=state.comebackCooldownUntil){
+    state.col = clamp(state.col+10,0,100);
+    state.comebackCooldownUntil = state.ld+40;
+    log(`Leadership rallies behind a struggling office — Colleague Approval +10 as re-election looms.`,'pass');
+  }
+}
+
+/* ================= DRAFT RESOLUTION ================= */
+function quadrantOf(draft){
+  const actualV = draft.research + draft.precision;
+  const actualS = draft.vision + draft.publicity;
+  const highV = actualV >= draft.parV;
+  const highS = actualS >= draft.parS;
+  return {code: (highV?'B':'T') + (highS?'R':'L'), highV, highS, actualV, actualS};
+  // B/T = bottom/top on viability axis per notes (bottom=high viability), R/L = right/left on support axis (right=high support)
+}
+
+function proposeCurrentDraft(){
+  if(!state.draft || !state.draft.ready || state.gameOver) return;
+  const draft = state.draft;
+  const policy = state.policies.find(p=>p.id===draft.policyId);
+  const q = quadrantOf(draft);
+  const retry = policy.attempts>0;
+  let result;
+
+  const colAtVote = state.col;
+  let passChance = PASS_CHANCE_BASE[q.code] + (state.col-50)*0.3;
+  passChance = clamp(passChance,5,95);
+  const passed = Math.random()*100 < passChance;
+
+  const baseMag = 2 + policy.impact*1.2;
+  const failMag = Math.round((2 + policy.impact*1.5) * (retry?1.3:1));
+
+  if(passed){
+    const mag = Math.round(baseMag * (retry?0.7:1));
+    let dCon=0, dCol=0, dMor=0;
+    if(q.code==='TL'){ dCon=-mag; dCol=-mag; dMor=-mag; }
+    else if(q.code==='BL'){ dCon=-mag; dCol=mag; dMor=mag; }   // high viability, low support: sound but unpopular
+    else if(q.code==='TR'){ dCon=mag; dCol=-mag; dMor=mag; }   // low viability, high support: popular but sloppy
+    else { dCon=mag; dCol=mag; dMor=mag; }
+    state.con=clamp(state.con+dCon,0,100); state.col=clamp(state.col+dCol,0,100);
+    state.staff.forEach(s=>{
+      if(s.vacant) return;
+      if(s.trait==='cynic') return;
+      let m = dMor * (s.trait==='temperamental'?1.5:1);
+      if(s.trait==='idealist' && q.highS) m += 6;
+      if(s.trait==='whistleblower' && !q.highV) m -= 10;
+      s.morale=clamp(s.morale+m,0,100);
+    });
+    const insiders = state.staff.filter(s=>!s.vacant && s.trait==='insider' && s.dim!=='research');
+    if(insiders.length){
+      state.col = clamp(state.col+insiders.length,0,100);
+      log(`${insiders.map(s=>s.name).join(', ')} worked the cloakroom on the bill's behalf (Col +${insiders.length}).`,'pass');
+    }
+    policy.status='passed'; policy.attempts++;
+    log(`PASSED — "${policy.name}" [${quadName(q.code)}] (Con ${fmt(dCon)}, Col ${fmt(dCol)}, Morale ${fmt(dMor)}).`,'pass');
+    result = {passed:true, policy:policy.name, quad:quadName(q.code), con:dCon, col:dCol, mor:dMor};
+  } else {
+    state.con=clamp(state.con-failMag,0,100); state.col=clamp(state.col-failMag,0,100);
+    state.staff.forEach(s=>{ if(!s.vacant && s.trait!=='cynic') s.morale=clamp(s.morale-failMag,0,100); });
+    policy.status='failed'; policy.attempts++;
+    log(`FAILED — "${policy.name}" (Con −${failMag}, Col −${failMag}, Morale −${failMag} across the office).`,'fail');
+    result = {passed:false, policy:policy.name, quad:quadName(q.code), con:-failMag, col:-failMag, mor:-failMag};
+    const share = (d, par)=> par>0 ? Math.round(draft[d]/par*100) : 100;
+    result.post = {
+      code:q.code, passChance:Math.round(passChance), colAtVote, colDelta:Math.round((colAtVote-50)*0.3),
+      vPct: draft.parV>0 ? Math.round(q.actualV/draft.parV*100) : 100,
+      sPct: draft.parS>0 ? Math.round(q.actualS/draft.parS*100) : 100,
+      dims:[
+        {role:'Legislative Director', what:'Research',  pct:share('research', draft.parV/2)},
+        {role:'Counsel',              what:'Precision', pct:share('precision', draft.parV/2)},
+        {role:'Chief of Staff',       what:'Vision',    pct:share('vision', draft.parS/2)},
+        {role:'Comms Director',       what:'Publicity', pct:share('publicity', draft.parS/2)},
+      ],
+      setbacks: draft.setbacks||0, retry, impact: policy.impact
+    };
+  }
+
+  // Skill growth: attendance-weighted, failure teaches more
+  const baseGain = (1 + 0.4*policy.impact) * (passed ? 1 : FAIL_GROWTH_MULT);
+  result.growth = [];
+  // attendance = days at the desk contributing / days the draft was actually open
+  // (it can stay open past requiredDays before you propose it)
+  const daysTotal = Math.max(1, draft.daysUsed - (draft.freeDays||0)); // days an event handed the office for free are not days anyone could attend
+  state.staff.forEach(s=>{
+    if(s.vacant) return;
+    const daysAt = Math.min(draft.attend[s.id]||0, daysTotal);
+    const attendance = daysAt / daysTotal;
+    const tierBefore = skillTier(s.skill);
+    const gain = applySkillGain(s, baseGain * attendance);
+    result.growth.push({name:s.name, role:s.roleTitle, trait:s.trait, attendance, daysAt, daysTotal,
+      label:growthLabel(gain), tierBefore, tierAfter:skillTier(s.skill)});
+  });
+  log(`Skill growth: ${result.growth.map(g=>`${g.role} — ${g.label.text.toLowerCase()}`).join('; ')}.`,'info');
+  state.lastDraftResult = result;
+  // burnout-prone staff accumulate fatigue for each draft they worked
+  state.staff.forEach(s=>{ if(!s.vacant && s.trait==='burnout-prone' && (draft.attend[s.id]||0)>0) s.fatigue = (s.fatigue||0)+1; });
+  // whistleblowers may resign when a low-viability bill goes through
+  if(passed && !q.highV){
+    state.staff.filter(s=>!s.vacant && s.trait==='whistleblower' && Math.random()<0.3)
+      .forEach(s=>removeStaff(s,'could not stand behind a sloppy bill that went to a vote.'));
+  }
+  state.draft = null;
+  checkGameEnd();
+  render();
+  showResultModal(result);
+}
+
+function discardCurrentDraft(){
+  if(!state.draft || state.gameOver) return;
+  const draft = state.draft;
+  const policy = state.policies.find(p=>p.id===draft.policyId);
+  const prorate = draft.daysUsed / draft.requiredDays;
+  const projParV = draft.parV*prorate, projParS = draft.parS*prorate;
+  const highV = (draft.research+draft.precision) >= projParV;
+  const highS = (draft.vision+draft.publicity) >= projParS;
+
+  state.staff.forEach(s=>{
+    if(s.vacant) return;
+    s.morale = clamp(s.morale-5,0,100);
+    if(s.trait==='perfectionist' && !highV && highS){
+      s.morale = clamp(s.morale+10,0,100);
+    }
+    if(s.trait==='whistleblower' && !highV){
+      s.morale = clamp(s.morale+10,0,100);
+    }
+  });
+  policy.status='available';
+  log(`Drafting on "${policy.name}" discarded. Partial progress lost.${!highV&&highS?' Counsel is quietly relieved to see a sloppy-but-popular bill killed.':''}`,'fail');
+  state.draft = null;
+  render();
+}
+
+function quadName(code){
+  return {TL:'Weak & Unpopular', TR:'Popular, Poorly Crafted', BL:'Sound, Unpopular', BR:'Strong Across the Board'}[code];
+}
+function fmt(n){ return (n>=0?'+':'')+n; }
+
+function expireProposal(){
+  const p = state.proposal;
+  const conMag = Math.round(2 + p.impact*1.2);
+  const colMag = Math.round(2 + p.impact*0.8) + 2; // extra penalty for missing the deadline entirely
+  const dCon = p.popular ? -conMag : conMag; // treated as an unresolved No — same rule as a No vote
+  state.con = clamp(state.con+dCon,0,100);
+  state.col = clamp(state.col-colMag,0,100);
+  log(`"${p.name}" expired unresolved after ${PROPOSAL_DEADLINE} days — treated as a lapsed No. Con ${fmt(dCon)}, Col −${colMag}.`,'fail');
+  state.lastResolvedSituations.push({
+    text:`"${p.name}" lapsed unresolved — treated as a missed No (Con ${fmt(dCon)}, Col −${colMag}).`,
+    good:false
+  });
+  state.staff.forEach(s=>{ if(s.peel && s.peel.type==='research') s.peel=null; });
+  state.proposal = null;
+  state.nextProposalDay = state.ld + rnd(20,30);
+}
+
+/* ================= PROPOSAL VOTING ================= */
+function voteOnProposal(vote){
+  if(!state.proposal || state.gameOver) return;
+  state.totalVotesCast++;
+  const p = state.proposal;
+  const conMag = Math.round(2 + p.impact*1.2);
+  const colMag = Math.round(2 + p.impact*0.8);
+  let dCon = 0, dCol = 0;
+  if(vote==='yes'){
+    dCon = p.popular ? conMag : -conMag;
+  } else {
+    dCon = p.popular ? -conMag : conMag;
+    dCol = -colMag;
+  }
+  state.con = clamp(state.con+dCon,0,100);
+  state.col = clamp(state.col+dCol,0,100);
+  if(vote==='no' && p.researched && p.assessedPopular){
+    state.staff.forEach(s=>{ if(!s.vacant && s.trait==='idealist') s.morale = clamp(s.morale-6,0,100); });
+  }
+  log(`Voted ${vote.toUpperCase()} on "${p.name}" (${p.researched?(p.popular?'known popular':'known unpopular'):'voted blind'}) — Con ${fmt(dCon)}${dCol?`, Col ${fmt(dCol)}`:''}.`, dCon>=0?'pass':'fail');
+  // release any staffer researching this proposal
+  state.staff.forEach(s=>{ if(s.peel && s.peel.type==='research') s.peel=null; });
+  state.proposal = null;
+  state.nextProposalDay = state.ld + rnd(20,30);
+  checkGameEnd();
+  render();
+}
+
+function postMortemHTML(p){
+  if(!p) return '';
+  // In-world voice: no percentages, odds, par or other game-system words. The Chief of Staff briefs the member.
+  const cos = state.staff.find(s=>s.dim==='vision' && !s.vacant);
+  const from = cos ? `${cos.name}, Chief of Staff` : 'Your staff';
+  let verdict;
+  if(p.code==='BR') verdict = `"The bill was sound and we sold it well. We simply didn't have the votes on the floor. Sometimes that's all it is."`;
+  else if(p.code==='BL') verdict = `"The substance held up, but we never gave members a reason to stand behind it. Nobody wanted to be the one sticking their neck out."`;
+  else if(p.code==='TR') verdict = `"People liked the pitch, but the language wasn't tight enough. Colleagues smelled the holes and backed away."`;
+  else verdict = `"We didn't have the substance or the selling. It was never going to carry that room."`;
+  const notes = [];
+  if(p.colAtVote>=65) notes.push(`Colleagues were mostly with you, but it wasn't enough.`);
+  else if(p.colAtVote<=35) notes.push(`Your standing with colleagues was thin, and it showed in the room.`);
+  const weak = p.dims.filter(d=>d.pct<100).sort((a,b)=>a.pct-b.pct);
+  if(weak.length) notes.push(`The ${weak[0].role}'s side of the work was the thinnest part of the draft.`);
+  if(p.setbacks>=6) notes.push(`The draft was plagued by delays and dropped balls the whole way.`);
+  else if(p.setbacks>=3) notes.push(`Several things went sideways while we were drafting.`);
+  else if(p.setbacks>=1) notes.push(`A thing or two went sideways while we were drafting.`);
+  if(p.retry) notes.push(`This was a second try, and the Hill remembered the first.`);
+  return `<div class="rs-post"><div class="rs-post-h">DEBRIEF</div><div>${verdict}</div><div class="rs-post-by">— ${from}</div>${notes.length?`<ul>${notes.map(b=>`<li>${b}</li>`).join('')}</ul>`:''}<div class="advisory" style="margin-top:6px;">Failure teaches more than success.</div></div>`;
+}
+function showResultModal(r){
+  const chip = (label, v)=>`<span class="rs-chip ${v>0?'up':v<0?'down':''}">${label} ${fmt(v)}</span>`;
+  const rows = r.growth.map(g=>{
+    const pct = Math.round(g.attendance*100);
+    const tier = g.tierAfter!==g.tierBefore ? `<div class="tierup">★ Now ${g.tierAfter}</div>` : '';
+    return `<tr>
+      <td><b>${g.name}</b><div class="staffrole">${g.role}${g.trait?` · ${g.trait}`:''}</div></td>
+      <td><div class="attbar"><i style="width:${pct}%"></i></div><div class="attnote">${g.daysAt} of ${g.daysTotal} days at the desk (${pct}%)</div></td>
+      <td><span class="pips p${g.label.pips}">${g.label.pips?'▲'.repeat(g.label.pips):'–'}</span> ${g.label.text}${tier}</td>
+    </tr>`;
+  }).join('');
+  document.getElementById('result-body').innerHTML = `
+    <div style="text-align:center;">
+      <div class="rs-stamp ${r.passed?'pass':'fail'}">${r.passed?'PASSED':'FAILED'}</div>
+      <div class="rs-policy">${r.policy}</div>
+      <div class="rs-quad">Drafted as: ${r.quad}</div>
+      <div class="rs-chips">${chip('Constituents',r.con)}${chip('Colleagues',r.col)}${chip('Morale',r.mor)}</div>
+    </div>
+    <table class="rs-table">
+      <thead><tr><th>Staffer</th><th>Attendance</th><th>Learned</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    ${r.passed ? '' : postMortemHTML(r.post)}`;
+  document.getElementById('result-overlay').classList.add('show');
+}
+function closeResultModal(){ document.getElementById('result-overlay').classList.remove('show'); }
+
+/* ================= END STATE ================= */
+function checkGameEnd(){
+  if(state.gameOver) return;
+  if(state.con<=15){
+    endGame('IMPEACHED', `Constituent approval collapsed to ${state.con}%. The office could not survive the term.`);
+  } else if(state.day>TERM_DAYS){
+    const wasFixture = state.totalDraftsStarted<=2 && state.col>=55;
+    if(wasFixture && state.con<50){
+      endGame('THE FIXTURE', `You introduced almost no legislation of your own — reacting to other offices' bills doesn't count. Constituent approval fell to ${state.con}% for it — but Colleague Approval held at ${state.col}%, because you never rocked a single boat. The institution rewarded you for staying out of the way. Your constituents did not.`);
+    }
+    else if(state.con>=70 && state.col>=60) endGame('LANDSLIDE LEGACY','A dominant term. History will remember your time in office well.');
+    else if(state.con>=50 && state.col>=45) endGame('QUIET COMPETENCE','No landslide, but a term that held together and delivered.');
+    else if(state.con>=30) endGame('SURVIVED THE TERM','The office limped to election day with a fractured mandate.');
+    else endGame('VOTED OUT','Approval never recovered. The term ends without a legacy.');
+  }
+}
+function endGame(title, body){
+  state.gameOver = true;
+  document.getElementById('advancebtn').disabled = true;
+  document.getElementById('modal-title').textContent = title;
+  document.getElementById('modal-body').textContent = body;
+  document.getElementById('modal-metrics').innerHTML =
+    `<span>Con: ${state.con}%</span><span>Col: ${state.col}%</span><span>Agency Rep: ${state.agencyRep}</span>`;
+  document.getElementById('modal-overlay').classList.add('show');
+  document.getElementById('statusline').textContent = 'TERM CONCLUDED';
+}
+
+/* ================= LOG ================= */
+function log(text,type){
+  const entry = document.createElement('div');
+  entry.className = 'entry '+(type||'');
+  entry.innerHTML = `<span class="tag">${logTag()}</span>${text}`;
+  document.getElementById('log').prepend(entry);
+}
+
+/* ================= RENDER ================= */
+function barClass(id,val){
+  document.getElementById(id).className = 'bar' + (val<30?' danger':val<50?' warn':'');
+}
+function render(){
+  refreshReads();
+  const cal = calOf(state.day), done = Math.min(state.day-1, TERM_DAYS);
+  document.getElementById('daynum').textContent = cal.legDay;
+  document.getElementById('wcof').textContent = cal.weekend ? ('WEEKEND · YR '+cal.session) : ('OF 82 · YR '+cal.session);
+  document.getElementById('termfill').style.width = (done/TERM_DAYS*100)+'%';
+  document.getElementById('termpct').textContent = Math.round(done/TERM_DAYS*100)+'%';
+  document.getElementById('termlabel').textContent = 'YEAR '+cal.session+' OF '+SESSIONS+' · '+cal.weekday.toUpperCase();
+  setBubble('con', state.con); setBubble('col', state.col);
+  document.getElementById('agencyfill').style.width = state.agencyRep+'%';
+  document.getElementById('agencyval').textContent = Math.round(state.agencyRep);
+  const wk = cal.weekend && !state.gameOver && !state.offSession;
+  document.getElementById('advancebtn').textContent = wk ? 'Rest the Weekend →' : 'Advance Day →';
+  document.getElementById('advancebtn').disabled = !!(state.gameOver || state.offSession || state.eventActive);
+  document.getElementById('workbtn').style.display = (wk && state.draft) ? '' : 'none';
+  document.getElementById('advancehint').textContent = state.gameOver ? 'Term concluded.' : wk ? 'Weekend: resting is free. Working it boosts output but costs morale.' : 'Advance the clock whenever you\'re ready.';
+
+  renderStaff(); renderPolicies(); renderAction(); renderProposal();
+  fitStations();
+  updateDread();
+  // phones: dot on the Desk tab when something is waiting for you (a proposal to vote on, or a draft ready to propose)
+  const needs = !!(state.proposal || (state.draft && state.draft.ready));
+  const badge = document.getElementById('desk-badge');
+  if(badge) badge.style.display = needs ? 'block' : 'none';
+}
+// End-of-term dread. Starts creeping in with ~30 days left, is already clearly felt by ~15 days left,
+// and keeps building to the final day. Strength scales with how unpopular you are (Constituent Approval),
+// but never drops below a floor: even a landslide-bound player feels the clock.
+const DREAD_START_DAYS = 30, DREAD_FLOOR = 0.4;
+const DREAD_ENABLED = false; // switched off for now (designer decision); set true to bring the end-of-term dread back
+function dreadLevel(){
+  if(!DREAD_ENABLED || state.gameOver) return 0;
+  const daysLeft = TERM_DAYS - Math.min(state.day, TERM_DAYS);
+  if(daysLeft >= DREAD_START_DAYS) return 0;
+  const timeF = Math.pow(1 - daysLeft/DREAD_START_DAYS, 1.2);              // 0 at 30 left, ~.43 at 15 left, ~.81 at 5 left, 1 at the end
+  const popF  = DREAD_FLOOR + (1 - DREAD_FLOOR) * clamp((100 - state.con)/85, 0, 1); // 0.4 at 100% approval, 1.0 at the 15% loss line
+  return clamp(timeF * popF, 0, 1);
+}
+function updateDread(){
+  const el = document.getElementById('dread');
+  if(!el) return;
+  const lvl = dreadLevel();
+  el.style.setProperty('--dread', lvl.toFixed(3));
+  el.style.setProperty('--dread-period', (2.8 - 1.9*lvl).toFixed(2) + 's');   // heartbeat quickens from ~2.8s to ~0.9s
+  el.classList.toggle('on', lvl > 0.01);
+}
+// occasional brief flicker once the dread is strong
+setInterval(()=>{
+  const el = document.getElementById('dread');
+  if(!el || dreadLevel() < 0.5 || Math.random() > 0.5) return;
+  el.classList.add('flick'); setTimeout(()=>el.classList.remove('flick'), 110);
+}, 4200);
+function setTab(name){
+  document.body.dataset.tab = name;
+  document.getElementById('tab-office').classList.toggle('on', name==='office');
+  document.getElementById('tab-desk').classList.toggle('on', name==='desk');
+  window.scrollTo(0,0);
+}
+
+// Approval is shown as a liquid-filled bubble; the fill height is the approval percentage
+function setBubble(key, v){
+  document.getElementById(key+'val').textContent = v+'%';
+  const f = document.getElementById(key+'fill');
+  f.style.height = v+'%';
+  f.className = 'b-fill' + (v<30?' danger':v<50?' warn':'');
+}
+// Scale the staff stations to the space available.
+//  desktop (>1000px): fill the left column's 2x2 area by width AND height
+//  tablet  (701-1000): stacked page, 2 columns, scale by width only
+//  mobile  (<=700px):  stacked page, 1 column, scale by width only
+function fitStations(){
+  const row = document.getElementById('bullpen-desks');
+  if(!row) return;
+  const r = row.getBoundingClientRect();
+  const w = window.innerWidth;
+  let z;
+  if(w > 1000){
+    const cw = (r.width-20)/2, ch = (r.height-6)/2;
+    z = Math.max(0.5, Math.min(cw/340, ch/245, 1.9));
+  } else if(w > 700){
+    z = Math.max(0.7, Math.min((r.width-20)/2/340, 1.3));
+  } else {
+    z = 1; // phones: stations are not scaled; the desks reflow to the narrow column instead
+  }
+  row.style.setProperty('--zoom', z.toFixed(3));
+}window.addEventListener('resize', fitStations);
+
+function clashMarks(s){
+  return state.staff.filter(o=>o!==s && !o.vacant).map(o=>{
+    const rel = relationOf(s.trait, o.trait);
+    return rel ? `<span title="${rel==='friction'?'Friction':'Synergy'} with ${o.name} (${o.trait})" style="color:${rel==='friction'?'var(--stamp-red)':'var(--ok-green)'}">${rel==='friction'?'⚡':'♥'}${o.roleTitle.split(' ').map(w=>w[0]).join('')}</span>` : '';
+  }).join(' ');
+}
+function candidateFit(trait, staffId){
+  let f=0, sy=0;
+  state.staff.forEach(o=>{
+    if(o.id===staffId || o.vacant) return;
+    const rel = relationOf(trait, o.trait);
+    if(rel==='friction') f++; else if(rel==='synergy') sy++;
+  });
+  return (f?` ⚡${f}`:'')+(sy?` ♥${sy}`:'');
+}
+// Stations persist between renders: the seat (figure + chair) is only rebuilt when its look changes,
+// so the sprite layers don't reload/blink every day. Only the desk (text, buttons) is rewritten each render.
+function seatSignature(s){
+  if(s.vacant) return 'vacant';
+  if(s.peel) return 'away';
+  const f = figureState(s);
+  return [JSON.stringify(s.sprite), s.dim, f.mouth, f.benched, f.low, f.working, f.armAngle].join('|');
+}
+function seatHTML(s){
+  if(s.vacant || s.peel) return `<span class="chair">${chairSVG(92)}</span>`;
+  const benched = s.morale<=0;
+  return `<span class="chair">${chairSVG(92)}</span><span class="person${benched?' slump':''}">${modularFigure(s,112)}</span>${benched?'<span class="zzz">z z</span>':''}`;
+}
+function deskHTML(s){
+  if(s.vacant){
+    const hireUI = s.candidates
+      ? `<div class="dk-cands">${s.candidates.map((c,i)=>`<button class="gold" onclick="hireSelect('${s.id}',${i})">${c.name} (Sk ${c.skill}${c.trait?', '+c.trait:''})${candidateFit(c.trait, s.id)}</button>`).join('')}</div>`
+      : `<button class="primary" ${state.gameOver?'disabled':''} onclick="hireOpen('${s.id}')">Hire</button>`;
+    return `<div class="desktop empty">
+      <div class="nameplate"><div class="np-name np-empty">Empty chair</div><div class="np-role">${s.roleTitle}</div></div>
+      <div class="dk-strip">${hireUI}</div>
+    </div>`;
+  }
+  const away = !!s.peel, benched = !away && s.morale<=0;
+  const moraleClass = s.morale<25?'low':s.morale<55?'mid':'';
+  let statusTag;
+  if(away) statusTag = `<span class="status-tag status-peeled">${s.peel.type} (${s.peel.daysLeft}d)</span>`;
+  else if(benched) statusTag = `<span class="status-tag status-benched">benched</span>`;
+  else if(state.draft) statusTag = `<span class="status-tag status-working">drafting</span>`;
+  else statusTag = `<span class="status-tag status-idle">idle</span>`;
+  const canPeel = !s.peel && !state.gameOver;
+  const marks = clashMarks(s);
+  // trait pill + clash markers float beside the figure; the desk keeps only the name plate, a stats strip and actions
+  const traitPill = s.trait
+    ? `<span class="np-trait" title="${s.trait[0].toUpperCase()+s.trait.slice(1)}: ${TRAIT_DESC[s.trait]||''}">${s.trait}${s.trait==='burnout-prone'&&s.fatigue?` ×${s.fatigue}`:''}</span>`
+    : '';
+  return `<div class="laptop" title="${away?'Away from desk':benched?'Benched':state.draft?'Working on the draft':'Idle'}"><i class="led ${away?'off':benched?'red':state.draft?'green':'amber'}"></i></div><div class="desktop">
+      <div class="nameplate"><div class="np-name">${s.name}</div><div class="np-role">${s.roleTitle}${traitPill}${marks?`<span class="np-clash">${marks}</span>`:''}</div></div>
+      <div class="dk-strip"><span title="Skill">Skill <b>${dispSkill(s.skill)}</b></span>${loyaltySpan(s)}
+        <span class="dk-morale" title="Morale">Morale <span class="minibar ${moraleClass}"><i style="width:${s.morale}%"></i></span><b>${Math.round(s.morale)}</b></span>${statusTag}</div>
+      <div class="dk-actions">
+        <button ${canPeel?'':'disabled'} onclick="peelStaff('${s.id}','dayoff')">Day Off</button>
+        <button ${canPeel?'':'disabled'} onclick="peelStaff('${s.id}','timesink')">Time Sink</button>
+        ${SEMINAR_ENABLED ? `<button class="gold" ${canPeel && !state.seminarUsed?'':'disabled'} title="Once per term; ${SEMINAR_DAYS} days; one-time skill boost" onclick="peelStaff('${s.id}','seminar')">Seminar</button>` : ''}
+        ${s.dim==='research' ? `<button ${canPeel && state.proposal ? '' : 'disabled'} onclick="peelStaff('${s.id}','research')">Research</button>` : ''}
+        <button class="danger fire" ${state.gameOver?'disabled':''} onclick="fireStaff('${s.id}')">Fire</button>
+      </div>
+    </div>`;
+}
+function renderStaff(){
+  const root = document.getElementById('bullpen-desks');
+  state.staff.forEach(s=>{
+    let el = root.querySelector(`[data-sid="${s.id}"]`);
+    if(!el){
+      el = document.createElement('div');
+      el.className = 'station'; el.dataset.sid = s.id;
+      el.innerHTML = '<div class="seat"></div><div class="deskwrap"></div>';
+      root.appendChild(el);
+    }
+    const seat = el.querySelector('.seat');
+    const sig = seatSignature(s);
+    if(el.dataset.sig !== sig){
+      seat.innerHTML = seatHTML(s);
+      el.dataset.sig = sig;
+    }
+    el.querySelector('.deskwrap').innerHTML = deskHTML(s);
+    const gain = state.dayContrib[s.id];
+    if(gain){
+      const pop = document.createElement('span');
+      pop.className = 'pop'; pop.textContent = '+'+gain;
+      seat.appendChild(pop);
+      setTimeout(()=>pop.remove(), 1700);
+    }
+    if(state.dayHiccup[s.id]){
+      const hp = document.createElement('span');
+      hp.className = 'pop hic'; hp.textContent = '?!';
+      hp.title = 'A setback';
+      seat.appendChild(hp);
+      setTimeout(()=>hp.remove(), 1900);
+    }
+  });
+  state.dayHiccup = {};
+  state.dayContrib = {}; // popups play once, on the render that follows the day tick
+}
+
+function renderPolicies(){
+  const tiers = ['tactical','moderate','strategic'];
+  let html='';
+  let resolved = state.policies.filter(p=>p.status==='passed').length;
+  tiers.forEach(t=>{
+    html += `<div class="tierhead"><span>${tierLabel(t)}</span></div>`;
+    state.policies.filter(p=>p.tier===t).forEach(p=>{
+      const canDraft = !state.draft && (p.status==='available'||p.status==='failed') && !state.gameOver;
+      const label = p.status==='failed' ? 'Retry' : 'Draft';
+      html += `<div class="policy-row ${p.status==='drafting'?'drafting':p.status==='passed'?'passed':p.status==='failed'?'failed':''}">
+        <div class="pname">${p.name}${p.status==='drafting'?' — in progress':''}${p.attempts>0&&p.status!=='passed'?' <span class="advisory">(failed before — retry has diminished upside/worse downside)</span>':''}<span class="advisory">${p.status==='available'?advisoryFor(t):''}</span>${p.salvage&&p.status==='available'?'<span class="advisory">Shelved earlier — some of the old work is salvageable.</span>':''}</div>
+        <div class="pimpact">IMP ${p.impact}</div>
+        ${(p.status==='available'||p.status==='failed') ? `<button ${canDraft?'':'disabled'} onclick="startDraft('${p.id}')">${label}</button>` : ''}
+      </div>`;
+    });
+  });
+  document.getElementById('policyledger').innerHTML = html;
+  document.getElementById('policycount').textContent = `${resolved}/30 passed`;
+}
+
+function renderAction(){
+  const panel = document.getElementById('actionpanel');
+  const typeLabel = document.getElementById('actiontype');
+  const draft = state.draft;
+  if(!draft){
+    typeLabel.textContent = 'None Active';
+    panel.innerHTML = `<p class="noaction">No draft in progress. Pick a policy from the ledger to begin — staff can still peel off for leave, time sinks, or proposal research in the meantime.</p>`;
+    return;
+  }
+  const policy = state.policies.find(p=>p.id===draft.policyId);
+  typeLabel.textContent = `Impact ${policy.impact} · ${draft.daysUsed}/${draft.requiredDays}d`;
+  const pct = clamp((draft.daysUsed/draft.requiredDays)*100,0,100);
+  const q = quadrantOf(draft);
+  panel.innerHTML = `
+    <div class="dline"><b>${policy.name}</b><span>${draft.daysUsed}/${draft.requiredDays} days</span></div>
+    <div class="bar"><i style="width:${pct}%"></i></div>
+    <div class="dimgrid">
+      <div><div class="dv">${draft.vision}</div><div class="dl">Vision</div></div>
+      <div><div class="dv">${draft.research}</div><div class="dl">Research</div></div>
+      <div><div class="dv">${draft.precision}</div><div class="dl">Precision</div></div>
+      <div><div class="dv">${draft.publicity}</div><div class="dl">Publicity</div></div>
+    </div>
+    <div class="quadhint">Viability trending ${q.highV?'HIGH':'LOW'} (par ${Math.round(draft.parV)}) · Support trending ${q.highS?'HIGH':'LOW'} (par ${Math.round(draft.parS)}) — currently reads as "${quadName(q.code)}".</div>
+    ${(draft.boosts||[]).map(b=>`<div class="setbacks" style="color:var(--ok-green);">${b.label}: ${b.daysLeft} day${b.daysLeft===1?'':'s'} left</div>`).join('')}
+    <div class="setbacks" title="Things keep going wrong on this draft. The office does not say who or why.">Setbacks: <b>${draft.setbacks||0}</b></div>
+    <div class="decisionrow">
+      ${draft.ready ? `<button class="primary" onclick="proposeCurrentDraft()">Propose</button>` : ''}
+      <button class="danger" onclick="discardCurrentDraft()">Discard${draft.ready?'':' Early'}</button>
+    </div>
+  `;
+}
+
+function renderProposal(){
+  const panel = document.getElementById('proposalpanel');
+  const stateTag = document.getElementById('propstate');
+  const p = state.proposal;
+  const activeSinks = state.staff.filter(s=>s.peel && s.peel.type==='timesink');
+
+  const cards = [];
+
+  state.lastResolvedSituations.forEach(r=>{
+    cards.push(`<div class="timesink-box" style="border-color:${r.good?'var(--ok-green)':'var(--stamp-red)'};background:${r.good?'#3c5a3c22':'var(--stamp-red-dim)'};">${r.text}</div>`);
+  });
+
+  activeSinks.forEach(s=>{
+    cards.push(`<div class="timesink-box"><b>${s.name}</b> is handling a routine office matter — resolves in ${s.peel.daysLeft}d, outcome unknown until then.</div>`);
+  });
+
+  if(p){
+    const daysLeft = p.deadline - state.ld;
+    cards.push(`
+      <div class="proposal-box">
+        <div class="dline"><b>${p.name}</b><span>Impact ${p.impact}</span></div>
+        <div style="margin-top:6px;font-size:11px;">
+          ${p.researched
+            ? `Legislative Director's read: this bill is likely <b>${p.assessedPopular?'popular':'unpopular'}</b> with constituents — their assessment isn't infallible.`
+            : `True reception unknown — vote blind, or assign the Legislative Director to research it first.`}
+        </div>
+        <div class="deadline">Must be resolved within ${daysLeft} more day${daysLeft===1?'':'s'}, or it lapses as a missed No.</div>
+        <div class="decisionrow">
+          <button class="primary" onclick="voteOnProposal('yes')">Vote Yes</button>
+          <button class="danger" onclick="voteOnProposal('no')">Vote No</button>
+        </div>
+      </div>`);
+  }
+
+  if(cards.length===0){
+    stateTag.textContent = 'Quiet';
+    panel.innerHTML = `<p class="noaction">Nothing demanding attention right now. Proposals arrive roughly every 30–45 days; time sinks appear here while staff are handling them.</p>`;
+  } else {
+    stateTag.textContent = p ? (p.researched?'Researched':'Awaiting Response') : (activeSinks.length?'In Progress':'Resolved Today');
+    panel.innerHTML = `<div class="situation-cards">${cards.join('')}</div>`;
+  }
+}
+
+/* ================= EVENT POPUPS ================= */
+/* A generic popup for random events. The engine is separate from the content: add events to EVENT_DECK.
+   Dark by default: random events only roll when the page is opened with ?events=1.
+   HOW MANY: EVENTS_PER_SESSION (below) events are scheduled per session, spread evenly (see rollEvent). Each event fires at most once per run
+   unless it has repeat:true (the throwaway test- events do, so the test deck never runs dry). family is only used to keep the mix balanced
+   and for eventDeckReport(). A deck of at least ~2x the most events a run can fire is the target, because conditional events are often ineligible.
+   From the console, triggerEvent('id') fires one immediately (works regardless of the flag).
+
+   An event is:
+     { id, family:'world'|'draft'|'staff'|'agency', tag, title, text, weight, repeat, when:()=>bool, target:()=>staffer|null,
+       choices:[ { label, hint, outcomes:[ { p, text, <effects> } ] } ] }
+   Text may use {name} (the target staffer) and {draft} (the draft in progress when the event fired). A choice can have show:()=>bool to appear only sometimes. p across a choice's outcomes should sum to 100; a single outcome is p:100.
+   Consequences are shown on the choice buttons up front, including the odds when a choice has several outcomes.
+   Effects (all optional, all shown as chips except Loyalty, which stays hidden unless showLoyalty:true):
+     con, col, agency                 numbers added to those meters
+     morale, loyalty, skill           numbers added to EVERY staffer      (targetMorale / targetLoyalty / targetSkill: just the target)
+     draftDays                        shifts the current draft's progress by N days (negative = setback; positive days are free, no attendance needed)
+     boost:{each|per, days, label}    a TIME-LIMITED BONUS on the current draft: +each points (or per:{vision:n,research:n,...}) to the listed
+                                      areas every working day for `days` days, shown in Current Draft; it ends with the draft. Give the event a
+                                      when:()=>!!state.draft
+     startDraft:{head, quality, points}   QUEUES A NEW DRAFT on the event's policy (see below). head = fraction already done (0-0.9),
+                                      quality = how good that done work is (1 = as if the staff had worked it at full morale; default 0.8),
+                                      points = optional extra raw points, e.g. {publicity:30}. replace:true = if a draft is already in progress it is SHELVED
+                                      (no discard penalty, policy available again; half the progress is salvageable if it is started again) and this one takes over; without it the effect only applies if no draft is active (give the event
+                                      when:()=>!state.draft); it counts as a draft started.
+   An event that starts a draft declares   policy:{impact:[min,max]}   (or policy:()=>policyObject); the policy is picked from the available
+   ones when the event fires (no available match = the event cannot fire), and the text can say {policy}.
+     cancelDraft:true                 abandons the current draft with no discard penalty; the policy is available again
+     fire:true                        the target is let go (normal firing, office morale hit)      quit:true   the target resigns
+     recall:true                      the target is pulled back from a Time Sink / Research / Day Off / Seminar
+     chips:['text',...]               extra chips for anything custom
+*/
+const EVENTS_ENABLED = /[?&]events=1/.test(location.search);
+const SESSION_LEG_DAYS = 82;
+const EVENTS_PER_SESSION = [4,5];  // events scheduled per session (year): 16-20 per term. THE number to tune. (placeholder)
+const EVENT_GRACE_DAYS = 6;        // no event in the first days of a session
+const EVENT_MIN_GAP = 7;           // minimum legislative days between two scheduled events
+const EVENT_OVERDUE_LIMIT = 10;    // a slot with nothing eligible is dropped after this many days
+
+const rndStaff = (filter)=>{ const l = state.staff.filter(s=>!s.vacant && (!filter||filter(s))); return l.length ? l[rnd(0,l.length-1)] : null; };
+
+const EVENT_DECK = [
+  // ---- throwaway TEST events to exercise the popup; replace with the real deck ----
+  { id:'test-reporter', family:'world', repeat:true, tag:'INCOMING', title:'A reporter is on the line', weight:3,
+    text:'A reporter from the regional paper wants a comment on a rival office\'s funding scandal. Your Comms Director says the line is open for two minutes.',
+    choices:[
+      { label:'Comment on the record', hint:'Visible, and it could go either way.', outcomes:[
+        {p:60, text:'The quote ran straight and made you look decisive.', con:3},
+        {p:40, text:'Your comment was clipped and quoted out of context.', con:-3, col:-1} ]},
+      { label:'No comment', hint:'Safe, and a little forgettable.', outcomes:[ {p:100, text:'The story ran without you.', con:-1} ]},
+    ]},
+  { id:'test-chair', family:'draft', repeat:true, tag:'DRAFT', title:'The committee chair backs out', weight:2,
+    when:()=>!!state.draft && state.draft.daysUsed>=3,
+    text:'The committee chair who had promised to sponsor your current draft has gone cold. Without them, the bill is exposed.',
+    choices:[
+      { label:'Scrap the draft', hint:'Start over with a clean slate.', outcomes:[ {p:100, text:'The draft is shelved. The office takes the loss in stride.', cancelDraft:true, morale:-3} ]},
+      { label:'Push on without them', hint:'Lose some ground and some goodwill.', outcomes:[ {p:100, text:'The work goes on, but the bill lost time and friends.', draftDays:-3, col:-2} ]},
+    ]},
+  { id:'test-headhunter', family:'staff', repeat:true, tag:'STAFF', title:'A headhunter is circling {name}', weight:2,
+    target:()=>rndStaff(),
+    text:'A lobbying firm has been quietly courting {name}. It is the sort of offer that is hard to ignore.',
+    choices:[
+      { label:'Make a counter-offer', hint:'They stay, and feel valued.', outcomes:[ {p:100, text:'{name} stays, flattered and a little more settled.', targetMorale:10, targetLoyalty:6} ]},
+      { label:'Wish them well', hint:'Let them go.', outcomes:[ {p:100, text:'{name} leaves on good terms. The office feels the gap.', fire:true} ]},
+      { label:'Say nothing and hope', hint:'It might blow over.', outcomes:[
+        {p:60, text:'The offer fades away. Nothing came of it.'},
+        {p:40, text:'{name} accepts the offer and resigns the next morning.', quit:true} ]},
+    ]},
+  { id:'test-committee', family:'draft', repeat:true, tag:'COLLEAGUES', title:'Committee staff lend a hand', weight:3,
+    when:()=>!!state.draft && !state.draft.ready && state.col>=65,
+    text:'It was a light week for the committee staff, and they like your office. They have offered to lend a few hands on your current draft for a little while.',
+    choices:[
+      { label:'Accept the help', hint:'Extra work in every area for about a week.', outcomes:[ {p:100, text:'Committee staff drop by each day with a little more for every section of the draft.', boost:{each:6, days:7, label:'Committee staff help'}} ]},
+      { label:'Thank them, decline', hint:'Keep it in-house.', outcomes:[ {p:100, text:'You thank them and pass. It is noted as a courtesy.', col:1} ]},
+    ]},
+  { id:'test-bequest', family:'draft', repeat:true, tag:'OPPORTUNITY', title:'A colleague\'s unfinished bill', weight:2,
+    policy:{impact:[6,10]},
+    text:'A member has suddenly resigned. They had "{policy}" in the early stages and asked that it go to your office. The groundwork is rough, and a bill that big will draw attention.',
+    choices:[
+      { label:'Inherit the bill', hint:'A rough head start on a major draft. The public is watching.', show:()=>!state.draft,
+        outcomes:[ {p:100, text:'"{policy}" lands on your desk, a few pages in and a long way from done.', startDraft:{head:0.2, quality:0.6, points:{research:10}}, col:2} ]},
+      { label:'Take it on and shelve {draft}', hint:'Yes, we can revisit {draft} later.', show:()=>!!state.draft,
+        outcomes:[ {p:100, text:'The office sets {draft} aside and picks up "{policy}", a few pages in and a long way from done.', startDraft:{head:0.2, quality:0.6, points:{research:10}, replace:true}, col:2} ]},
+      { label:'Pass it along', hint:'Not your fight.', outcomes:[ {p:100, text:'You pass it along to another office.', col:-1} ]},
+    ]},
+  { id:'test-recall', family:'staff', repeat:true, tag:'STAFF', title:'{name} is needed back', weight:2,
+    when:()=>state.staff.some(s=>s.peel && s.peel.type==='timesink'),
+    target:()=>rndStaff(s=>s.peel && s.peel.type==='timesink'),
+    text:'Something urgent has come up at the desk, and {name} is the only one who knows the file. They are out handling a routine matter.',
+    choices:[
+      { label:'Call them back', hint:'The matter goes unresolved.', outcomes:[ {p:100, text:'{name} is back at the desk within the hour, slightly resentful.', recall:true, targetMorale:-3} ]},
+      { label:'Let them finish', hint:'The urgent thing waits.', outcomes:[ {p:100, text:'The urgent matter slips for a day.', con:-1} ]},
+    ]},
+];
+
+function eventFill(t, target){
+  const a = state.eventActive;
+  return String(t||'').replace(/\{name\}/g, target ? target.name : 'a staffer').replace(/\{policy\}/g, a && a.policyName ? a.policyName : 'a bill').replace(/\{draft\}/g, a && a.draftName ? a.draftName : 'the current draft');
+}
+function eventPolicy(ev){
+  if(!ev.policy) return null;
+  if(typeof ev.policy==='function') return ev.policy() || null;
+  const [lo,hi] = ev.policy.impact || [1,10];
+  const pool = state.policies.filter(p=>p.status==='available' && p.impact>=lo && p.impact<=hi);
+  return pool.length ? pool[rnd(0,pool.length-1)] : null;
+}
+function evSigned(n){ return (n>0?'+':'−')+Math.abs(n); }
+function evChips(o, target){
+  const c = [], nm = target ? target.name : '';
+  const add = (t, good)=>c.push({t, good});
+  if(o.con) add('Con '+evSigned(o.con), o.con>0);
+  if(o.col) add('Col '+evSigned(o.col), o.col>0);
+  if(o.agency) add('Agency '+evSigned(o.agency), o.agency>0);
+  if(o.morale) add('Morale '+evSigned(o.morale)+' (all)', o.morale>0);
+  if(o.targetMorale) add(nm+' morale '+evSigned(o.targetMorale), o.targetMorale>0);
+  if(o.skill) add('Skill '+evSigned(o.skill)+' (all)', o.skill>0);
+  if(o.targetSkill) add(nm+' skill '+evSigned(o.targetSkill), o.targetSkill>0);
+  if(o.showLoyalty && o.loyalty) add('Loyalty '+evSigned(o.loyalty)+' (all)', o.loyalty>0);
+  if(o.showLoyalty && o.targetLoyalty) add(nm+' loyalty '+evSigned(o.targetLoyalty), o.targetLoyalty>0);
+  if(o.draftDays) add('Draft '+evSigned(o.draftDays)+' days', o.draftDays>0);
+  if(o.boost){
+    const bo = o.boost;
+    if(bo.per) Object.keys(bo.per).forEach(k=>add(({vision:'Vision',research:'Research',precision:'Precision',publicity:'Publicity'})[k]+' '+evSigned(bo.per[k])+'/day for '+bo.days+' days', bo.per[k]>0));
+    else add(evSigned(bo.each)+' in each area per day, '+bo.days+' days', bo.each>0);
+  }
+  if(o.startDraft){
+    const sd = o.startDraft, pn = (state.eventActive && state.eventActive.policyName) || 'a bill';
+    add('New draft: '+pn, true);
+    if(sd.replace && state.eventActive && state.eventActive.draftName) add('Shelves "'+state.eventActive.draftName+'" (some work salvageable later)', false);
+    if(sd.head) add(Math.round(sd.head*100)+'% already done', true);
+    Object.keys(sd.points||{}).forEach(k=>add(({vision:'Vision',research:'Research',precision:'Precision',publicity:'Publicity'})[k]+' '+evSigned(sd.points[k]), sd.points[k]>0));
+  }
+  if(o.cancelDraft) add('Draft cancelled', false);
+  if(o.fire) add(nm+' let go', false);
+  if(o.quit) add(nm+' resigns', false);
+  if(o.recall) add(nm+' recalled', true);
+  (o.chips||[]).forEach(t=>add(t, null));
+  return c;
+}
+function evChipHTML(list){
+  return list.length ? list.map(c=>`<span class="ev-chip ${c.good===true?'good':c.good===false?'bad':''}">${c.t}</span>`).join('') : '<span class="ev-chip">no effect</span>';
+}
+function giveDraft(policyId, sd){
+  startDraft(policyId);                       // normal start: requiredDays and targets come from the policy's Impact
+  const d = state.draft; if(!d) return;
+  const days = Math.round(clamp(sd.head||0,0,0.9) * d.requiredDays), q = sd.quality==null ? 0.8 : sd.quality;
+  d.daysUsed = (d.daysUsed||0) + days; d.freeDays = (d.freeDays||0) + days; // adds to any salvaged work
+  ['vision','research','precision','publicity'].forEach(dim=>{
+    const st = staffByDim(dim);
+    d[dim] += Math.round((st && !st.vacant ? st.skill/2 : 0) * days * q) + ((sd.points||{})[dim]||0);
+  });
+  d.ready = d.daysUsed >= d.requiredDays;
+}
+function applyEventOutcome(o, target){
+  const live = target && !target.vacant;
+  if(o.startDraft && state.eventActive && state.eventActive.policyId){
+    if(state.draft && o.startDraft.replace){
+      // the new legislation takes over: the current draft is shelved (no discard penalty; the policy can be started again later with part of its work recovered)
+      const old = state.policies.find(p=>p.id===state.draft.policyId);
+      if(old){
+        old.status = 'available';
+        const dd = state.draft;
+        if(dd.daysUsed>0) old.salvage = {days:dd.daysUsed, dims:{vision:dd.vision, research:dd.research, precision:dd.precision, publicity:dd.publicity}}; // some of it can be recovered if the bill is taken up again
+      }
+      log(`Drafting on "${old?old.name:'the current draft'}" is shelved to make room. It can be taken up again later, and some of the work may be salvageable.`,'info');
+      state.draft = null;
+    }
+    if(!state.draft) giveDraft(state.eventActive.policyId, o.startDraft);
+  }
+  if(o.con) state.con = clamp(state.con+o.con,0,100);
+  if(o.col) state.col = clamp(state.col+o.col,0,100);
+  if(o.agency) state.agencyRep = clamp(state.agencyRep+o.agency,0,100);
+  state.staff.forEach(s=>{
+    if(s.vacant) return;
+    if(o.morale) s.morale = clamp(s.morale+o.morale,0,100);
+    if(o.loyalty) s.loyalty = clamp(s.loyalty+o.loyalty,0,100);
+    if(o.skill) s.skill = clamp(s.skill+o.skill,0,100);
+  });
+  if(live){
+    if(o.targetMorale) target.morale = clamp(target.morale+o.targetMorale,0,100);
+    if(o.targetLoyalty) target.loyalty = clamp(target.loyalty+o.targetLoyalty,0,100);
+    if(o.targetSkill) target.skill = clamp(target.skill+o.targetSkill,0,100);
+    if(o.recall) target.peel = null;
+  }
+  if(state.draft){
+    if(o.boost){
+      const bo = o.boost, per = bo.per || {vision:bo.each||0, research:bo.each||0, precision:bo.each||0, publicity:bo.each||0};
+      (state.draft.boosts = state.draft.boosts || []).push({per, daysLeft:bo.days, label:bo.label||'Extra help'});
+    }
+    if(o.draftDays){
+      state.draft.daysUsed = Math.max(0, state.draft.daysUsed + o.draftDays);
+      if(o.draftDays>0) state.draft.freeDays = (state.draft.freeDays||0) + o.draftDays;
+      state.draft.ready = state.draft.daysUsed >= state.draft.requiredDays;
+    }
+    if(o.cancelDraft){
+      const pol = state.policies.find(p=>p.id===state.draft.policyId);
+      if(pol) pol.status = 'available';
+      state.draft = null;
+    }
+  }
+  if(live && o.fire) fireStaff(target.id);
+  else if(live && o.quit) removeStaff(target, 'a better offer came along.');
+}
+
+/* Pacing. Each session (year) gets a fixed number of events, EVENTS_PER_SESSION [min,max], scheduled by splitting the
+   session into equal slots and putting one event at a random day inside each slot (so events are spread out, never bunched, and a
+   quiet stretch can't run on). An event fires on its day if something in the deck is eligible then; otherwise it waits (up to
+   EVENT_OVERDUE_LIMIT days) and then is dropped. Each authored event fires at most ONCE per run unless it has repeat:true. */
+function eventEligible(e){
+  return (e.repeat || !state.eventsSeen[e.id]) && (!e.when || e.when()) && (!e.target || e.target()) && (!e.policy || eventPolicy(e));
+}
+function planEventsForSession(idx){
+  const first = idx*SESSION_LEG_DAYS + 1 + EVENT_GRACE_DAYS, last = (idx+1)*SESSION_LEG_DAYS;
+  const n = rnd(EVENTS_PER_SESSION[0], EVENTS_PER_SESSION[1]);
+  const slot = (last-first+1)/n, days = [];
+  for(let i=0;i<n;i++){
+    let d = Math.floor(first + i*slot + Math.random()*slot);
+    if(days.length && d - days[days.length-1] < EVENT_MIN_GAP) d = days[days.length-1] + EVENT_MIN_GAP;
+    if(d<=last) days.push(d);
+  }
+  state.eventPlan = days; state.eventPlanSession = idx;
+}
+function rollEvent(){
+  if(!EVENTS_ENABLED || state.gameOver || state.offSession || state.eventActive) return;
+  const idx = Math.floor((state.ld-1)/SESSION_LEG_DAYS);
+  if(state.eventPlanSession !== idx) planEventsForSession(idx);
+  if(!state.eventPlan.length || state.ld < state.eventPlan[0]) return;
+  if(state.ld - state.eventPlan[0] > EVENT_OVERDUE_LIMIT){ state.eventPlan.shift(); return; } // nothing eligible for too long: this slot is dropped
+  const pool = EVENT_DECK.filter(eventEligible);
+  if(!pool.length) return;
+  // a light nudge toward families that have fired less often, so the mix stays balanced
+  const famCount = {}; Object.keys(state.eventsSeen).forEach(id=>{ const e = EVENT_DECK.find(x=>x.id===id); if(e) famCount[e.family||'other'] = (famCount[e.family||'other']||0) + state.eventsSeen[id]; });
+  const weighted = pool.map(e=>({e, w:(e.weight||1) / (1 + 0.5*(famCount[e.family||'other']||0))}));
+  let r = Math.random()*weighted.reduce((a,x)=>a+x.w,0), pick = weighted[weighted.length-1].e;
+  for(const x of weighted){ r -= x.w; if(r<=0){ pick = x.e; break; } }
+  if(triggerEvent(pick.id)) state.eventPlan.shift();
+}
+/* Dev helper: eventDeckReport() in the console. Compares the authored deck with what a run needs. */
+function eventDeckReport(){
+  const perTerm = [EVENTS_PER_SESSION[0]*SESSIONS, EVENTS_PER_SESSION[1]*SESSIONS];
+  const fam = {}; EVENT_DECK.forEach(e=>{ const f = e.family||'other'; fam[f] = (fam[f]||0) + (e.repeat?0:1); });
+  const total = Object.values(fam).reduce((a,b)=>a+b,0);
+  return {eventsPerTerm:perTerm.join('-'), singleUseEventsInDeck:total, byFamily:fam,
+    recommendedDeck:`${perTerm[1]*2}+ (about twice the most a run can fire, because conditional events are often ineligible)`,
+    seenThisRun:Object.keys(state.eventsSeen).length};
+}
+function triggerEvent(id){
+  const ev = EVENT_DECK.find(e=>e.id===id);
+  if(!ev || state.gameOver) return false;
+  const target = ev.target ? ev.target() : null;
+  if(ev.target && !target) return false;
+  const pol = eventPolicy(ev);
+  if(ev.policy && !pol) return false;
+  state.eventsSeen[id] = (state.eventsSeen[id]||0)+1;
+  state.eventQueue.push({id, targetId: target ? target.id : null, policyId: pol ? pol.id : null, policyName: pol ? pol.name : null});
+  if(!state.eventActive) showNextEvent();
+  return true;
+}
+function showNextEvent(){
+  const q = state.eventQueue.shift();
+  if(!q){ state.eventActive = null; document.getElementById('event-overlay').classList.remove('show'); render(); return; }
+  const curPol = state.draft ? state.policies.find(p=>p.id===state.draft.policyId) : null;
+  state.eventActive = {id:q.id, targetId:q.targetId, policyId:q.policyId, policyName:q.policyName, draftName: curPol ? curPol.name : null, stage:'choose', choice:null, outcome:null};
+  renderEvent();
+  document.getElementById('event-overlay').classList.add('show');
+  render();
+}
+function renderEvent(){
+  const a = state.eventActive; if(!a) return;
+  const ev = EVENT_DECK.find(e=>e.id===a.id);
+  let target = a.targetId ? state.staff.find(s=>s.id===a.targetId) : null;
+  if(a.stage==='result' && target) target = {name:a.name}; // a fire/quit has emptied the staffer's record; use the remembered name
+  let h = `<div class="ev-tag">${ev.tag||'EVENT'}</div><h2 class="ev-h">${eventFill(ev.title,target)}</h2>`;
+  if(a.stage==='choose'){
+    h += `<p class="ev-text">${eventFill(ev.text,target)}</p>`;
+    ev.choices.forEach((c,i)=>{
+      if(c.show && !c.show()) return; // a choice can be hidden unless its condition holds (e.g. only when a draft is in progress)
+      const multi = c.outcomes.length>1;
+      const outs = c.outcomes.map(o=>`<div class="ev-out">${multi?`<span class="ev-pct">${o.p}%</span>`:''}${evChipHTML(evChips(o,target))}</div>`).join('');
+      h += `<button class="ev-choice" onclick="chooseEvent(${i})"><b>${eventFill(c.label,target)}</b>${c.hint?`<span class="ev-hint">${eventFill(c.hint,target)}</span>`:''}<div class="ev-outs">${outs}</div></button>`;
+    });
+  } else {
+    const o = a.outcome;
+    h += `<p class="ev-result">${eventFill(o.text,target)}</p><div class="ev-out" style="margin-bottom:12px;">${evChipHTML(evChips(o,target))}</div>
+      <div style="text-align:center;"><button class="primary" onclick="finishEvent()">Continue</button></div>`;
+  }
+  document.getElementById('event-body').innerHTML = h;
+}
+function chooseEvent(i){
+  const a = state.eventActive; if(!a || a.stage!=='choose') return;
+  const ev = EVENT_DECK.find(e=>e.id===a.id);
+  const target = a.targetId ? state.staff.find(s=>s.id===a.targetId) : null;
+  const c = ev.choices[i]; if(!c) return;
+  let r = Math.random()*100, o = c.outcomes[c.outcomes.length-1];
+  for(const x of c.outcomes){ r -= x.p; if(r<=0){ o = x; break; } }
+  a.choice = c; a.outcome = o; a.stage = 'result';
+  a.name = target ? target.name : ''; // remember the name: a fire/quit empties the staffer's record
+  applyEventOutcome(o, target);
+  renderEvent();
+  render();
+}
+function finishEvent(){
+  const a = state.eventActive; if(!a || a.stage!=='result') return;
+  const ev = EVENT_DECK.find(e=>e.id===a.id);
+  const fake = {name:a.name};
+  const text = `${eventFill(ev.title,fake)}: ${eventFill(a.choice.label,fake)}. ${eventFill(a.outcome.text,fake)}`;
+  const chips = evChips(a.outcome, fake).map(c=>c.t).join(', ');
+  const net = (a.outcome.con||0)+(a.outcome.col||0)+(a.outcome.morale||0)/5;
+  log(text+(chips?` (${chips})`:''), net>=0 && !a.outcome.fire && !a.outcome.quit && !a.outcome.cancelDraft ? 'info' : 'fail');
+  state.lastResolvedSituations.push({text:text+(chips?` (${chips})`:''), good: net>=0 && !a.outcome.fire && !a.outcome.quit && !a.outcome.cancelDraft});
+  showNextEvent();
+}
+
+/* ================= INIT ================= */
+log('New legislator sworn in. Four sessions of 82 legislative days stand between you and the election.','info');
+</script>
+
+<script src="sprites.js"></script>
+<script>
+/* Sample office for the explainer. The game code above is the current release, except that it waits for this script to draw; this only sets a starting point and the "Show" buttons. */
+{
+const look={'Grace Adebayo':['f',7,'Black',2,1,'Brown',1,1],'Marcus Webb':['m',2,'Brown 1',3,2,'Blue',2,1],'Elena Petrova':['f',1,'Grey',4,3,'Green',1,2],'Michael Osei':['m',8,'Black',5,4,'Brown',3,3]};
+const mk=a=>({gender:a[0],skin:a[1],hairColor:a[2],hairStyle:a[3],shirtStyle:a[4],eye:a[5],eyeSize:'large',brow:a[6],nose:a[7]});
+newSprite=g=>mk(pickOf(Object.values(look).filter(a=>a[0]===(g==='f'?'f':'m')))); // new hires reuse the four sample faces
+const base=modularFigure;modularFigure=(s,h)=>base(s,h).replace(/src="([^"]*)"/g,(m,p)=>`src="${SPRITES[p.replace(/ /g,'')]}"`); // pictures come from sprites.js
+const dayAt=n=>{let d=SESSION_CAL+1;while(calOf(d).legDay<n)d++;return d};
+const names=Object.keys(look),mor=[68,86,53,79],loy=[72,80,66,66],gr=[null,'B','C','C'];
+state.staff.forEach((s,i)=>Object.assign(s,{name:names[i],sprite:mk(look[names[i]]),morale:mor[i],loyalty:loy[i],read:i?{grade:gr[i],atTrue:loy[i]}:null}));
+[0,2,5].forEach(i=>Object.assign(state.policies[i],{status:'passed',attempts:1}));Object.assign(state.policies[8],{status:'failed',attempts:1});
+document.getElementById('log').innerHTML='';
+state.con=57;state.col=61;state.ld=96;state.nextProposalDay=999;state.day=dayAt(14);startDraft('p13');
+state.day=dayAt(22);state.proposal={name:EXTERNAL_BILL_NAMES[7],popular:true,impact:4,researched:false,assessedPopular:null,deadline:120};log(`A proposal arrives from another office: "${state.proposal.name}". Must be resolved within ${PROPOSAL_DEADLINE} legislative days.`,'info');
+state.day=dayAt(29);state.ld=111;Object.assign(state.draft,{daysUsed:15,vision:330,research:560,precision:410,publicity:250,setbacks:2,attend:{s1:14,s2:15,s3:13,s4:15}});
+const keep=structuredClone(state),logHTML=document.getElementById('log').innerHTML;
+const reset=()=>{for(const k in state)delete state[k];Object.assign(state,structuredClone(keep));document.getElementById('log').innerHTML=logHTML;document.querySelectorAll('.show').forEach(e=>e.classList.remove('show'));document.getElementById('statusline').textContent='TERM IN PROGRESS';document.getElementById('bullpen-desks').innerHTML='';render()};
+const vote=x=>{reset();const d=state.draft;Object.assign(d,{daysUsed:d.requiredDays,ready:true,vision:610,research:1090,precision:820,publicity:480,attend:{s1:31,s2:34,s3:29,s4:33}});const m=Math.random;Math.random=()=>x;try{proposeCurrentDraft()}finally{Math.random=m}};
+const demo={reset,pass:()=>vote(0),fail:()=>vote(.999),tired(){reset();[18,9,0,34].forEach((v,i)=>state.staff[i].morale=v);render()}};
+document.getElementById('bar').addEventListener('click',e=>{const k=e.target.dataset.demo;if(k){if(innerWidth<=700)setTab('office');demo[k]()}});
+render();
+}
+</script>
+</body>
+</html>

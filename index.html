@@ -553,6 +553,7 @@ const PASS_CHANCE_BASE = { 'BR':80, 'BL':55, 'TR':45, 'TL':20 }; // Viability-Su
 /* ================= CALENDAR + OFF SESSION (second design session; all numbers are placeholders) ================= */
 const SESSIONS = 4, SESSION_CAL = 115, TERM_DAYS = SESSIONS*SESSION_CAL, WEEK_OFFSET = 3; // 115 calendar days = 82 legislative + 33 weekend
 const DURATION_SCALE = 0.45;       // policy duration (15 + impact*12) rescaled for 82-day sessions
+const RETRY_FROM_SESSION = 3;      // a failed bill cannot be redrafted before this year
 const PROPOSAL_DEADLINE = 14;      // legislative days (was 20 on the 500-day clock)
 /* Morale economy (placeholders). Weekends refilled everyone too easily, so rest is smaller and drafting drains more.
    A Day Off is now one day, so it restores more per day than the old three-day leave did. */
@@ -570,6 +571,7 @@ function calOf(day){
   let leg = 0; for(let i=0;i<=p;i++){ if(((i+WEEK_OFFSET)%7) < 5) leg++; }
   return {session, p, wd, weekend: wd>=5, dayInSession:p+1, legDay:leg, weekday:WEEKDAYS[wd]};
 }
+function retryOpen(){ return calOf(state.day).session >= RETRY_FROM_SESSION; }
 function logTag(){ const c = calOf(state.day); return 'Y'+c.session+'·D'+c.dayInSession; }
 const PRACTICE_BASE = 5, SKELETON_LOYALTY = 8, SKELETON_MORALE = 15, SKELETON_BUFF_DAYS = 15, SKELETON_DRAIN_MULT = 0.6;
 const TOUR_CON = 8, GOLF_COL = 8, GROVEL_REP = 15;
@@ -643,7 +645,7 @@ function chooseOffTrack(id){
   }
   if(year===2){
     state.policies.forEach(p=>{ p.attempts = 0; });
-    notes.push('<b>Mid-term reset:</b> every policy\'s retry counter is back to zero. Past failures no longer compound for the final two years.');
+    notes.push('<b>Mid-term reset:</b> every policy\'s retry counter is back to zero. Past failures no longer compound for the final two years, and failed bills can now be retried.');
   }
   const t = OFF_TRACKS.find(x=>x.id===id);
   log(`Off Session: ${t.name}. ${notes.join(' ').replace(/<[^>]+>/g,'')}`,'pass');
@@ -775,7 +777,7 @@ const TRAIT_DESC = {
   obsessive:'+10% draft contribution; Time Sink during an active draft costs −12 morale.',
   cautious:'Contribution stays steady even when tired (never drops below 40% morale); trimmed 10% on Impact 7+ drafts.',
   idealist:'+6 morale when a draft passes with strong Support; −6 morale when you vote No on a bill researched as popular.',
-  loyal:'Takes half the morale hit when someone is fired. After 30 idle days they sour, and after 60 they resign once morale runs out.',
+  loyal:'Takes half the morale hit when someone is fired. After 20 idle days they sour, and after 40 they resign once morale runs out.',
   networker:'About 5% a day of Colleague +1 while drafting or on a Time Sink.',
   whistleblower:'−10 morale and a 30% chance to resign if a draft passes with low Viability; likes seeing sloppy bills killed.',
   'burnout-prone':'+10% contribution to start, falling about 8% with each draft they work, until a Day Off resets it.',
@@ -912,7 +914,7 @@ function rnd(min,max){return Math.floor(Math.random()*(max-min+1))+min;}
 function startDraft(policyId){
   if(state.draft || state.gameOver) return;
   const policy = state.policies.find(p=>p.id===policyId);
-  if(!policy || policy.status!=='available') return;
+  if(!policy || !(policy.status==='available' || (policy.status==='failed' && retryOpen()))) return;
   const requiredDays = Math.round((15 + policy.impact*12)*DURATION_SCALE);
   const LD = staffByDim('research'), CO = staffByDim('precision'), CS = staffByDim('vision'), CM = staffByDim('publicity');
   const expectedV = (LD.skill/2 + CO.skill/2) * requiredDays;
@@ -1728,10 +1730,12 @@ function renderPolicies(){
   tiers.forEach(t=>{
     html += `<div class="tierhead"><span>${tierLabel(t)}</span></div>`;
     state.policies.filter(p=>p.tier===t).forEach(p=>{
-      const canDraft = !state.draft && (p.status==='available'||p.status==='failed') && !state.gameOver;
+      const canDraft = !state.draft && (p.status==='available'||(p.status==='failed'&&retryOpen())) && !state.gameOver;
       const label = p.status==='failed' ? 'Retry' : 'Draft';
+      const failNote = p.status==='failed' && !retryOpen() ? `(failed — can be retried from Year ${RETRY_FROM_SESSION})`
+        : p.attempts>0 && p.status!=='passed' ? '(failed before — retry has diminished upside/worse downside)' : '';
       html += `<div class="policy-row ${p.status==='drafting'?'drafting':p.status==='passed'?'passed':p.status==='failed'?'failed':''}">
-        <div class="pname">${p.name}${p.status==='drafting'?' — in progress':''}${p.attempts>0&&p.status!=='passed'?' <span class="advisory">(failed before — retry has diminished upside/worse downside)</span>':''}<span class="advisory">${p.status==='available'?advisoryFor(t):''}</span></div>
+        <div class="pname">${p.name}${p.status==='drafting'?' — in progress':''}${failNote?` <span class="advisory">${failNote}</span>`:''}<span class="advisory">${p.status==='available'?advisoryFor(t):''}</span></div>
         <div class="pimpact">IMP ${p.impact}</div>
         ${(p.status==='available'||p.status==='failed') ? `<button ${canDraft?'':'disabled'} onclick="startDraft('${p.id}')">${label}</button>` : ''}
       </div>`;

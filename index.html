@@ -547,7 +547,11 @@ function tierLabel(t){ return t==='tactical'?'Tactical (1–3)': t==='moderate'?
 function advisoryFor(t){
   return t==='strategic' ? 'High risk, high swing.' : (t==='moderate' ? 'Meaningful stakes.' : 'Low-risk groundwork.');
 }
-let PAR_FRACTION = 0.45; // share of "expected" output a draft must reach on each axis to count as High (was 0.5, tuned down to 0.35, raised to 0.45 to make the game harder)
+/* Draft targets (placeholder numbers). Each bill needs a fixed number of points on each axis, set by its Impact alone: an Impact N bill always
+   asks for the same Viability and Support, whoever is on staff. Empty seats, weak hires and tired staff fall short of it; better staff clear it
+   more easily. The per-day figures are what the STARTING office would produce at full morale (LD 90 + Counsel 78; CoS 60 + Comms 52; each gives skill/2). */
+const TARGET_V_PER_DAY = 84, TARGET_S_PER_DAY = 56;
+let PAR_FRACTION = 0.45; // share of those figures a draft must reach on each axis to count as High: raise to make every bill harder (was 0.5, tuned down to 0.35, raised to 0.45)
 const PASS_CHANCE_BASE = { 'BR':80, 'BL':55, 'TR':45, 'TL':20 }; // Viability-Support quadrant codes
 
 /* ================= CALENDAR + OFF SESSION (second design session; all numbers are placeholders) ================= */
@@ -914,9 +918,6 @@ function startDraft(policyId){
   const policy = state.policies.find(p=>p.id===policyId);
   if(!policy || policy.status!=='available') return;
   const requiredDays = Math.round((15 + policy.impact*12)*DURATION_SCALE);
-  const LD = staffByDim('research'), CO = staffByDim('precision'), CS = staffByDim('vision'), CM = staffByDim('publicity');
-  const expectedV = (LD.skill/2 + CO.skill/2) * requiredDays;
-  const expectedS = (CS.skill/2 + CM.skill/2) * requiredDays;
   policy.status='drafting';
   state.lastDraftResult = null;
   state.totalDraftsStarted++;
@@ -924,7 +925,7 @@ function startDraft(policyId){
     policyId, requiredDays, daysUsed:0,
     vision:0, research:0, precision:0, publicity:0,
     attend:{s1:0,s2:0,s3:0,s4:0}, setbacks:0,
-    parV: expectedV*PAR_FRACTION, parS: expectedS*PAR_FRACTION,
+    parV: TARGET_V_PER_DAY*requiredDays*PAR_FRACTION, parS: TARGET_S_PER_DAY*requiredDays*PAR_FRACTION, // fixed by Impact, not by who is on staff
     ready:false
   };
   log(`Drafting begins on "${policy.name}" (Impact ${policy.impact}, ~${requiredDays} staff-days). Office assigned; individuals may peel off as needed.`,'info');
@@ -1952,7 +1953,7 @@ function evChipHTML(list){
   return list.length ? list.map(c=>`<span class="ev-chip ${c.good===true?'good':c.good===false?'bad':''}">${c.t}</span>`).join('') : '<span class="ev-chip">no effect</span>';
 }
 function giveDraft(policyId, sd){
-  startDraft(policyId);                       // normal start: computes requiredDays and par from the current staff
+  startDraft(policyId);                       // normal start: requiredDays and targets come from the policy's Impact
   const d = state.draft; if(!d) return;
   const days = Math.round(clamp(sd.head||0,0,0.9) * d.requiredDays), q = sd.quality==null ? 0.8 : sd.quality;
   d.daysUsed = days; d.freeDays = days;

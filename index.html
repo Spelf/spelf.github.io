@@ -547,6 +547,7 @@ function tierLabel(t){ return t==='tactical'?'Tactical (1–3)': t==='moderate'?
 function advisoryFor(t){
   return t==='strategic' ? 'High risk, high swing.' : (t==='moderate' ? 'Meaningful stakes.' : 'Low-risk groundwork.');
 }
+const SALVAGE_RATE = 0.5; // share of a shelved draft's days and points recovered when it is taken up again (placeholder)
 /* Draft targets (placeholder numbers). Each bill needs a fixed number of points on each axis, set by its Impact alone: an Impact N bill always
    asks for the same Viability and Support, whoever is on staff. Empty seats, weak hires and tired staff fall short of it; better staff clear it
    more easily. The per-day figures are what the STARTING office would produce at full morale (LD 90 + Counsel 78; CoS 60 + Comms 52; each gives skill/2). */
@@ -735,7 +736,7 @@ let state = {
   agencyRep: 40,         // Agency Reputation (meter only; its effects are not designed yet)
   offSession: null,      // set while the Off Session choice is on screen
   eventActive: null,     // the event popup currently on screen (blocks Advance Day)
-  eventQueue: [], eventCooldown: 0, eventsSeen: {}, rollEventNext: false,
+  eventQueue: [], eventsSeen: {}, rollEventNext: false, eventPlan: [], eventPlanSession: -1,
   petPeriods: {},        // staff id -> {periodIndex:true}: periods (12 legislative days each) in which they were the teacher's pet
   offLog: [],          // recent Day Offs {id, ld}, for the fairness rules (passed over / teacher's pet)
   moraleBuffDays: 0,     // Skeleton Crew: slower morale drain for the first days of the next session
@@ -928,6 +929,14 @@ function startDraft(policyId){
     parV: TARGET_V_PER_DAY*requiredDays*PAR_FRACTION, parS: TARGET_S_PER_DAY*requiredDays*PAR_FRACTION, // fixed by Impact, not by who is on staff
     ready:false
   };
+  if(policy.salvage){
+    // A shelved draft is revisited: the situation has moved on, but part of the old work still helps.
+    const sv = policy.salvage, days = Math.min(Math.round(sv.days*SALVAGE_RATE), Math.floor(requiredDays*0.9));
+    state.draft.daysUsed = days; state.draft.freeDays = days;
+    ['vision','research','precision','publicity'].forEach(k=>{ state.draft[k] = Math.round((sv.dims[k]||0)*SALVAGE_RATE); });
+    policy.salvage = null;
+    log(`Situation on the ground has changed, but some of the old work on "${policy.name}" is salvageable (${days} day${days===1?'':'s'} recovered).`,'info');
+  }
   log(`Drafting begins on "${policy.name}" (Impact ${policy.impact}, ~${requiredDays} staff-days). Office assigned; individuals may peel off as needed.`,'info');
   render();
 }
@@ -1732,7 +1741,7 @@ function renderPolicies(){
       const canDraft = !state.draft && (p.status==='available'||p.status==='failed') && !state.gameOver;
       const label = p.status==='failed' ? 'Retry' : 'Draft';
       html += `<div class="policy-row ${p.status==='drafting'?'drafting':p.status==='passed'?'passed':p.status==='failed'?'failed':''}">
-        <div class="pname">${p.name}${p.status==='drafting'?' — in progress':''}${p.attempts>0&&p.status!=='passed'?' <span class="advisory">(failed before — retry has diminished upside/worse downside)</span>':''}<span class="advisory">${p.status==='available'?advisoryFor(t):''}</span></div>
+        <div class="pname">${p.name}${p.status==='drafting'?' — in progress':''}${p.attempts>0&&p.status!=='passed'?' <span class="advisory">(failed before — retry has diminished upside/worse downside)</span>':''}<span class="advisory">${p.status==='available'?advisoryFor(t):''}</span>${p.salvage&&p.status==='available'?'<span class="advisory">Shelved earlier — some of the old work is salvageable.</span>':''}</div>
         <div class="pimpact">IMP ${p.impact}</div>
         ${(p.status==='available'||p.status==='failed') ? `<button ${canDraft?'':'disabled'} onclick="startDraft('${p.id}')">${label}</button>` : ''}
       </div>`;
@@ -1820,10 +1829,13 @@ function renderProposal(){
 /* ================= EVENT POPUPS ================= */
 /* A generic popup for random events. The engine is separate from the content: add events to EVENT_DECK.
    Dark by default: random events only roll when the page is opened with ?events=1.
+   HOW MANY: EVENTS_PER_SESSION (below) events are scheduled per session, spread evenly (see rollEvent). Each event fires at most once per run
+   unless it has repeat:true (the throwaway test- events do, so the test deck never runs dry). family is only used to keep the mix balanced
+   and for eventDeckReport(). A deck of at least ~2x the most events a run can fire is the target, because conditional events are often ineligible.
    From the console, triggerEvent('id') fires one immediately (works regardless of the flag).
 
    An event is:
-     { id, tag, title, text, weight, once, when:()=>bool, target:()=>staffer|null,
+     { id, family:'world'|'draft'|'staff'|'agency', tag, title, text, weight, repeat, when:()=>bool, target:()=>staffer|null,
        choices:[ { label, hint, outcomes:[ { p, text, <effects> } ] } ] }
    Text may use {name} (the target staffer) and {draft} (the draft in progress when the event fired). A choice can have show:()=>bool to appear only sometimes. p across a choice's outcomes should sum to 100; a single outcome is p:100.
    Consequences are shown on the choice buttons up front, including the odds when a choice has several outcomes.
@@ -1837,7 +1849,7 @@ function renderProposal(){
      startDraft:{head, quality, points}   QUEUES A NEW DRAFT on the event's policy (see below). head = fraction already done (0-0.9),
                                       quality = how good that done work is (1 = as if the staff had worked it at full morale; default 0.8),
                                       points = optional extra raw points, e.g. {publicity:30}. replace:true = if a draft is already in progress it is SHELVED
-                                      (progress lost, no discard penalty, policy available again) and this one takes over; without it the effect only applies if no draft is active (give the event
+                                      (no discard penalty, policy available again; half the progress is salvageable if it is started again) and this one takes over; without it the effect only applies if no draft is active (give the event
                                       when:()=>!state.draft); it counts as a draft started.
    An event that starts a draft declares   policy:{impact:[min,max]}   (or policy:()=>policyObject); the policy is picked from the available
    ones when the event fires (no available match = the event cannot fire), and the text can say {policy}.
@@ -1847,13 +1859,17 @@ function renderProposal(){
      chips:['text',...]               extra chips for anything custom
 */
 const EVENTS_ENABLED = /[?&]events=1/.test(location.search);
-const EVENT_CHANCE = 0.09, EVENT_COOLDOWN = 6; // per legislative day; minimum quiet days after one fires (placeholders)
+const SESSION_LEG_DAYS = 82;
+const EVENTS_PER_SESSION = [4,5];  // events scheduled per session (year): 16-20 per term. THE number to tune. (placeholder)
+const EVENT_GRACE_DAYS = 6;        // no event in the first days of a session
+const EVENT_MIN_GAP = 7;           // minimum legislative days between two scheduled events
+const EVENT_OVERDUE_LIMIT = 10;    // a slot with nothing eligible is dropped after this many days
 
 const rndStaff = (filter)=>{ const l = state.staff.filter(s=>!s.vacant && (!filter||filter(s))); return l.length ? l[rnd(0,l.length-1)] : null; };
 
 const EVENT_DECK = [
   // ---- throwaway TEST events to exercise the popup; replace with the real deck ----
-  { id:'test-reporter', tag:'INCOMING', title:'A reporter is on the line', weight:3,
+  { id:'test-reporter', family:'world', repeat:true, tag:'INCOMING', title:'A reporter is on the line', weight:3,
     text:'A reporter from the regional paper wants a comment on a rival office\'s funding scandal. Your Comms Director says the line is open for two minutes.',
     choices:[
       { label:'Comment on the record', hint:'Visible, and it could go either way.', outcomes:[
@@ -1861,14 +1877,14 @@ const EVENT_DECK = [
         {p:40, text:'Your comment was clipped and quoted out of context.', con:-3, col:-1} ]},
       { label:'No comment', hint:'Safe, and a little forgettable.', outcomes:[ {p:100, text:'The story ran without you.', con:-1} ]},
     ]},
-  { id:'test-chair', tag:'DRAFT', title:'The committee chair backs out', weight:2,
+  { id:'test-chair', family:'draft', repeat:true, tag:'DRAFT', title:'The committee chair backs out', weight:2,
     when:()=>!!state.draft && state.draft.daysUsed>=3,
     text:'The committee chair who had promised to sponsor your current draft has gone cold. Without them, the bill is exposed.',
     choices:[
       { label:'Scrap the draft', hint:'Start over with a clean slate.', outcomes:[ {p:100, text:'The draft is shelved. The office takes the loss in stride.', cancelDraft:true, morale:-3} ]},
       { label:'Push on without them', hint:'Lose some ground and some goodwill.', outcomes:[ {p:100, text:'The work goes on, but the bill lost time and friends.', draftDays:-3, col:-2} ]},
     ]},
-  { id:'test-headhunter', tag:'STAFF', title:'A headhunter is circling {name}', weight:2,
+  { id:'test-headhunter', family:'staff', repeat:true, tag:'STAFF', title:'A headhunter is circling {name}', weight:2,
     target:()=>rndStaff(),
     text:'A lobbying firm has been quietly courting {name}. It is the sort of offer that is hard to ignore.',
     choices:[
@@ -1878,14 +1894,14 @@ const EVENT_DECK = [
         {p:60, text:'The offer fades away. Nothing came of it.'},
         {p:40, text:'{name} accepts the offer and resigns the next morning.', quit:true} ]},
     ]},
-  { id:'test-committee', tag:'COLLEAGUES', title:'Committee staff lend a hand', weight:3,
+  { id:'test-committee', family:'draft', repeat:true, tag:'COLLEAGUES', title:'Committee staff lend a hand', weight:3,
     when:()=>!!state.draft && !state.draft.ready && state.col>=65,
     text:'It was a light week for the committee staff, and they like your office. They have offered to lend a few hands on your current draft for a little while.',
     choices:[
       { label:'Accept the help', hint:'Extra work in every area for about a week.', outcomes:[ {p:100, text:'Committee staff drop by each day with a little more for every section of the draft.', boost:{each:6, days:7, label:'Committee staff help'}} ]},
       { label:'Thank them, decline', hint:'Keep it in-house.', outcomes:[ {p:100, text:'You thank them and pass. It is noted as a courtesy.', col:1} ]},
     ]},
-  { id:'test-bequest', tag:'OPPORTUNITY', title:'A colleague\'s unfinished bill', weight:2,
+  { id:'test-bequest', family:'draft', repeat:true, tag:'OPPORTUNITY', title:'A colleague\'s unfinished bill', weight:2,
     policy:{impact:[6,10]},
     text:'A member has suddenly resigned. They had "{policy}" in the early stages and asked that it go to your office. The groundwork is rough, and a bill that big will draw attention.',
     choices:[
@@ -1895,7 +1911,7 @@ const EVENT_DECK = [
         outcomes:[ {p:100, text:'The office sets {draft} aside and picks up "{policy}", a few pages in and a long way from done.', startDraft:{head:0.2, quality:0.6, points:{research:10}, replace:true}, col:2} ]},
       { label:'Pass it along', hint:'Not your fight.', outcomes:[ {p:100, text:'You pass it along to another office.', col:-1} ]},
     ]},
-  { id:'test-recall', tag:'STAFF', title:'{name} is needed back', weight:2,
+  { id:'test-recall', family:'staff', repeat:true, tag:'STAFF', title:'{name} is needed back', weight:2,
     when:()=>state.staff.some(s=>s.peel && s.peel.type==='timesink'),
     target:()=>rndStaff(s=>s.peel && s.peel.type==='timesink'),
     text:'Something urgent has come up at the desk, and {name} is the only one who knows the file. They are out handling a routine matter.',
@@ -1938,7 +1954,7 @@ function evChips(o, target){
   if(o.startDraft){
     const sd = o.startDraft, pn = (state.eventActive && state.eventActive.policyName) || 'a bill';
     add('New draft: '+pn, true);
-    if(sd.replace && state.eventActive && state.eventActive.draftName) add('Shelves "'+state.eventActive.draftName+'" (progress lost)', false);
+    if(sd.replace && state.eventActive && state.eventActive.draftName) add('Shelves "'+state.eventActive.draftName+'" (some work salvageable later)', false);
     if(sd.head) add(Math.round(sd.head*100)+'% already done', true);
     Object.keys(sd.points||{}).forEach(k=>add(({vision:'Vision',research:'Research',precision:'Precision',publicity:'Publicity'})[k]+' '+evSigned(sd.points[k]), sd.points[k]>0));
   }
@@ -1956,7 +1972,7 @@ function giveDraft(policyId, sd){
   startDraft(policyId);                       // normal start: requiredDays and targets come from the policy's Impact
   const d = state.draft; if(!d) return;
   const days = Math.round(clamp(sd.head||0,0,0.9) * d.requiredDays), q = sd.quality==null ? 0.8 : sd.quality;
-  d.daysUsed = days; d.freeDays = days;
+  d.daysUsed = (d.daysUsed||0) + days; d.freeDays = (d.freeDays||0) + days; // adds to any salvaged work
   ['vision','research','precision','publicity'].forEach(dim=>{
     const st = staffByDim(dim);
     d[dim] += Math.round((st && !st.vacant ? st.skill/2 : 0) * days * q) + ((sd.points||{})[dim]||0);
@@ -1967,10 +1983,14 @@ function applyEventOutcome(o, target){
   const live = target && !target.vacant;
   if(o.startDraft && state.eventActive && state.eventActive.policyId){
     if(state.draft && o.startDraft.replace){
-      // the new legislation takes over: the current draft is shelved (progress lost, no discard penalty, the policy can be started again later)
+      // the new legislation takes over: the current draft is shelved (no discard penalty; the policy can be started again later with part of its work recovered)
       const old = state.policies.find(p=>p.id===state.draft.policyId);
-      if(old) old.status = 'available';
-      log(`Drafting on "${old?old.name:'the current draft'}" is shelved to make room. Its partial progress is lost; it can be started again later.`,'info');
+      if(old){
+        old.status = 'available';
+        const dd = state.draft;
+        if(dd.daysUsed>0) old.salvage = {days:dd.daysUsed, dims:{vision:dd.vision, research:dd.research, precision:dd.precision, publicity:dd.publicity}}; // some of it can be recovered if the bill is taken up again
+      }
+      log(`Drafting on "${old?old.name:'the current draft'}" is shelved to make room. It can be taken up again later, and some of the work may be salvageable.`,'info');
       state.draft = null;
     }
     if(!state.draft) giveDraft(state.eventActive.policyId, o.startDraft);
@@ -2010,18 +2030,47 @@ function applyEventOutcome(o, target){
   else if(live && o.quit) removeStaff(target, 'a better offer came along.');
 }
 
-function weightedEvent(pool){
-  const total = pool.reduce((a,e)=>a+(e.weight||1),0);
-  let r = Math.random()*total;
-  for(const e of pool){ r -= (e.weight||1); if(r<=0) return e; }
-  return pool[pool.length-1];
+/* Pacing. Each session (year) gets a fixed number of events, EVENTS_PER_SESSION [min,max], scheduled by splitting the
+   session into equal slots and putting one event at a random day inside each slot (so events are spread out, never bunched, and a
+   quiet stretch can't run on). An event fires on its day if something in the deck is eligible then; otherwise it waits (up to
+   EVENT_OVERDUE_LIMIT days) and then is dropped. Each authored event fires at most ONCE per run unless it has repeat:true. */
+function eventEligible(e){
+  return (e.repeat || !state.eventsSeen[e.id]) && (!e.when || e.when()) && (!e.target || e.target()) && (!e.policy || eventPolicy(e));
+}
+function planEventsForSession(idx){
+  const first = idx*SESSION_LEG_DAYS + 1 + EVENT_GRACE_DAYS, last = (idx+1)*SESSION_LEG_DAYS;
+  const n = rnd(EVENTS_PER_SESSION[0], EVENTS_PER_SESSION[1]);
+  const slot = (last-first+1)/n, days = [];
+  for(let i=0;i<n;i++){
+    let d = Math.floor(first + i*slot + Math.random()*slot);
+    if(days.length && d - days[days.length-1] < EVENT_MIN_GAP) d = days[days.length-1] + EVENT_MIN_GAP;
+    if(d<=last) days.push(d);
+  }
+  state.eventPlan = days; state.eventPlanSession = idx;
 }
 function rollEvent(){
   if(!EVENTS_ENABLED || state.gameOver || state.offSession || state.eventActive) return;
-  if(state.eventCooldown>0){ state.eventCooldown--; return; }
-  if(Math.random() >= EVENT_CHANCE) return;
-  const pool = EVENT_DECK.filter(e=>(!e.once || !state.eventsSeen[e.id]) && (!e.when || e.when()) && (!e.target || e.target()) && (!e.policy || eventPolicy(e)));
-  if(pool.length) triggerEvent(weightedEvent(pool).id);
+  const idx = Math.floor((state.ld-1)/SESSION_LEG_DAYS);
+  if(state.eventPlanSession !== idx) planEventsForSession(idx);
+  if(!state.eventPlan.length || state.ld < state.eventPlan[0]) return;
+  if(state.ld - state.eventPlan[0] > EVENT_OVERDUE_LIMIT){ state.eventPlan.shift(); return; } // nothing eligible for too long: this slot is dropped
+  const pool = EVENT_DECK.filter(eventEligible);
+  if(!pool.length) return;
+  // a light nudge toward families that have fired less often, so the mix stays balanced
+  const famCount = {}; Object.keys(state.eventsSeen).forEach(id=>{ const e = EVENT_DECK.find(x=>x.id===id); if(e) famCount[e.family||'other'] = (famCount[e.family||'other']||0) + state.eventsSeen[id]; });
+  const weighted = pool.map(e=>({e, w:(e.weight||1) / (1 + 0.5*(famCount[e.family||'other']||0))}));
+  let r = Math.random()*weighted.reduce((a,x)=>a+x.w,0), pick = weighted[weighted.length-1].e;
+  for(const x of weighted){ r -= x.w; if(r<=0){ pick = x.e; break; } }
+  if(triggerEvent(pick.id)) state.eventPlan.shift();
+}
+/* Dev helper: eventDeckReport() in the console. Compares the authored deck with what a run needs. */
+function eventDeckReport(){
+  const perTerm = [EVENTS_PER_SESSION[0]*SESSIONS, EVENTS_PER_SESSION[1]*SESSIONS];
+  const fam = {}; EVENT_DECK.forEach(e=>{ const f = e.family||'other'; fam[f] = (fam[f]||0) + (e.repeat?0:1); });
+  const total = Object.values(fam).reduce((a,b)=>a+b,0);
+  return {eventsPerTerm:perTerm.join('-'), singleUseEventsInDeck:total, byFamily:fam,
+    recommendedDeck:`${perTerm[1]*2}+ (about twice the most a run can fire, because conditional events are often ineligible)`,
+    seenThisRun:Object.keys(state.eventsSeen).length};
 }
 function triggerEvent(id){
   const ev = EVENT_DECK.find(e=>e.id===id);
@@ -2031,7 +2080,6 @@ function triggerEvent(id){
   const pol = eventPolicy(ev);
   if(ev.policy && !pol) return false;
   state.eventsSeen[id] = (state.eventsSeen[id]||0)+1;
-  state.eventCooldown = EVENT_COOLDOWN;
   state.eventQueue.push({id, targetId: target ? target.id : null, policyId: pol ? pol.id : null, policyName: pol ? pol.name : null});
   if(!state.eventActive) showNextEvent();
   return true;

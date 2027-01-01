@@ -586,16 +586,20 @@ const OFF_TRACKS = [
 ];
 function gradeOf(v){ return v>=90?'A':v>=75?'B':v>=60?'C':v>=45?'D':v>=30?'E':'F'; }
 // The Chief of Staff produces every other staffer's Loyalty read. The read is fixed until the true value moves; accuracy scales with the CoS's skill.
-// A disloyal CoS also slants the reads of staffers they have a CLASH_PAIRS relation with: Friction reads low, Synergy reads high.
+// A disloyal CoS also slants every read, whatever their trait. CLASH_PAIRS only steers the direction: Friction reads low, Synergy reads high.
+// For anyone else the CoS picks a direction once and keeps to it, so the lie is consistent rather than extra noise (assumption).
 // Nothing tells the player. A slant only enters when a read is made, so existing grades do not jump when the CoS turns.
 const COS_BIAS_BELOW = 60;   // TRUE Loyalty under which the CoS starts to lie (assumption: same line as the other disloyalty effects)
 const COS_BIAS_PER_PT = 0.5; // Loyalty points of slant per point under that line (assumption)
 const COS_BIAS_MAX = 15;     // cap, reached at CoS Loyalty 30; 15 points is one letter grade (assumption)
 function cosBias(cos, s){
-  const rel = relationOf(cos.trait, s.trait);
-  if(!rel) return 0;
   const size = clamp((COS_BIAS_BELOW - cos.loyalty) * COS_BIAS_PER_PT, 0, COS_BIAS_MAX);
-  return rel==='friction' ? -size : size;
+  if(!size) return 0;
+  const rel = relationOf(cos.trait, s.trait);
+  if(rel) return rel==='friction' ? -size : size;
+  const slants = state.cosSlants || (state.cosSlants = {}), key = cos.name+'|'+s.name; // per pair of people, so a new hire on either side starts fresh
+  if(!slants[key]) slants[key] = Math.random()<0.5 ? -1 : 1;
+  return slants[key] * size;
 }
 function refreshReads(){
   const cos = staffByDim('vision');

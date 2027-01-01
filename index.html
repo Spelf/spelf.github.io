@@ -779,7 +779,7 @@ const TRAIT_DESC = {
   obsessive:'+10% draft contribution; Time Sink during an active draft costs −12 morale.',
   cautious:'Contribution stays steady even when tired (never drops below 40% morale); trimmed 10% on Impact 7+ drafts.',
   idealist:'+6 morale when a draft passes with strong Support; −6 morale when you vote No on a bill researched as popular.',
-  loyal:'Takes half the morale hit when someone is fired. After 30 idle days they sour, and after 60 they resign once morale runs out.',
+  loyal:'Takes half the morale hit when someone is fired. After 20 idle days they sour, and after 40 they resign once morale runs out.',
   networker:'About 5% a day of Colleague +1 while drafting or on a Time Sink.',
   whistleblower:'−10 morale and a 30% chance to resign if a draft passes with low Viability; likes seeing sloppy bills killed.',
   'burnout-prone':'+10% contribution to start, falling about 8% with each draft they work, until a Day Off resets it.',
@@ -916,7 +916,7 @@ function rnd(min,max){return Math.floor(Math.random()*(max-min+1))+min;}
 function startDraft(policyId){
   if(state.draft || state.gameOver) return;
   const policy = state.policies.find(p=>p.id===policyId);
-  if(!policy || policy.status!=='available') return;
+  if(!policy || (policy.status!=='available' && policy.status!=='failed')) return;
   const requiredDays = Math.round((15 + policy.impact*12)*DURATION_SCALE);
   policy.status='drafting';
   state.lastDraftResult = null;
